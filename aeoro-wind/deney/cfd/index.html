@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>CFD sonuçları · AEORO WIND</title>
+<link rel="stylesheet" href="../deney.css"><link rel="stylesheet" href="cfd.css">
+<script src="../veri.js" defer></script><script src="cfd.js" defer></script>
+</head><body><header><strong>AEORO WIND</strong><nav><a href="../">Deney grafikleri</a><a href="../../">Kontrol paneli</a></nav></header>
+<main><h1>CFD sonuçları</h1><p class="intro">Hesaplamalı akışkanlar dinamiği sonuçlarınızı açın ve aynı hesap koşulundaki modelleri hücum açısına göre karşılaştırın. Dosya yalnızca bu sekmenin belleğinde okunur.</p>
+<section class="load"><h2>Sonuç dosyasını aç</h2>
+<div class="actions"><label class="btn file">CSV seç<input type="file" id="files" accept=".csv,text/csv" multiple></label><a href="cfd-sablon.csv" download>Boş CSV şablonunu indir</a><button id="clear" class="secondary" disabled>Verileri temizle</button></div>
+<p id="status" role="status">Özel çözücü çıktınızı seçmek için CSV seç düğmesini kullanın.</p>
+<details><summary>Gerekli alanlar ve kabul ölçütleri</summary>
+<p>Virgül veya noktalı virgülle ayrılmış UTF-8 CSV kullanın. <code>source=CFD</code> ve her seride çözücü/sürüm, yöntem, model, açı ve <code>conditions_id</code> gerekir. Bu kimlik ortak sınır koşullarını, referans alan ve uzunluklarını, hız ve akışkan özelliklerini tanımlar. Ayrı dosyalar ayrı tutulur.</p>
+<p>2D ideal panel hesabında <code>INVISCID / SUCCESS</code>, 2D viskoz hesapta <code>VISCOUS / CONVERGED</code> kullanılır. İdeal 2D sonuçta sürükleme katsayısı gösterilmez. <code>stability</code> alanı PASS, FAIL veya UNTESTED olabilir. Boş bırakılırsa panel duyarlılığı belirsizdir. Yakınsama ve panel duyarlılığı ayrı denetimlerdir.</p>
+<p>3D viskoz sonuçta <code>status=ACCEPTED</code>, pozitif <code>mesh_cells</code> ve üç doğru kalite beyanı aranır: <code>mass_balance_ok</code> (debi dengesi), <code>steady_or_averaged_ok</code> (kararlı çözüm veya zaman ortalaması), <code>mesh_check_ok</code> (ağ denetimi). Başarısız, eksik veya yanlış işaretli hesapları tabloda inceleyebilirsiniz. Katsayılar boyutsuzdur. Üç boyutlu kuvvet bileşenlerinin birimi N’dir.</p></details></section>
+<section><h2>Hesap koşulu ve modeller</h2><div class="filters controls">
+<label>Karşılaştırma koşulu<select id="group" disabled><option>Dosya bekleniyor</option></select></label>
+<label>Model<select id="model" disabled><option>Tüm modeller</option></select></label>
+<label>Gösterilecek büyüklük<select id="metric" disabled><option>Cₗ · Kaldırma katsayısı</option></select></label></div>
+<p id="context" class="context"></p><div id="chart" aria-live="polite"><p class="empty">CSV açıldığında katsayı grafiği burada görünür.</p></div></section>
+<section><div class="result-head"><h2>Sonuç satırları</h2><label>Durum filtresi<select id="filter" disabled><option value="all">Tüm satırlar</option><option value="usable">Kullanılabilir</option><option value="excluded">Grafik dışında</option></select></label></div>
+<p id="count" class="note"></p><div class="scroll" tabindex="0"><table id="results"></table></div>
+<div id="pager" class="pager" hidden><button id="prev" class="secondary">Önceki</button><span id="page"></span><button id="next" class="secondary">Sonraki</button></div></section>
+</main></body></html>

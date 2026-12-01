@@ -16,7 +16,7 @@ const Veri = (() => {
     return Date.parse(s);
   }
   function nonnegative(v) {const n=number(v);if(n!==null && n<0)throw Error("Süre veya sayaç negatif olamaz.");return n;}
-  function csv(text) {
+  function csv(text, requiredColumns) {
     const first=text.split(/\r?\n/,1)[0];
     const separator=first.includes(";")?";":",";
     const records=[];let row=[],field="",quoted=false,closed=false;
@@ -34,7 +34,11 @@ const Veri = (() => {
     push();if(row.some(x=>x.trim()))records.push(row);
     const columns=(records.shift()||[]).map(label);
     if(new Set(columns).size!==columns.length||columns.includes(""))throw Error("CSV başlıkları eksik veya yinelenmiş.");
-    if(!columns.includes("kind") && !columns.includes("sis_operator_beyani"))throw Error("Kayıt türü tanınmadı. Fiziksel CSV için boş ölçüm şablonunu kullanın.");
+    if (requiredColumns) {
+      const absent = requiredColumns.filter(name => !columns.includes(name));
+      if (absent.length) throw Error("Eksik CSV sütunları: " + absent.join(", "));
+    }
+    else if(!columns.includes("kind") && !columns.includes("sis_operator_beyani"))throw Error("Kayıt türü tanınmadı. Fiziksel CSV için boş ölçüm şablonunu kullanın.");
     return records.map(fields=>fields.length===columns.length?Object.fromEntries(columns.map((k,i)=>[k,fields[i]])):null);
   }
   function normalize(raw) {
@@ -129,5 +133,5 @@ const Veri = (() => {
       return {camera:r,sensor,diff};
     });
   }
-  return {parse,groups,series,match,number,utc,normalize};
+  return {parse,groups,series,match,number,utc,normalize,readCsv:csv};
 })();

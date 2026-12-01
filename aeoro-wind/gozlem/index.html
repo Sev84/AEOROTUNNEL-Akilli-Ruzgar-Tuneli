@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEORO WIND – Sis ve Kamera ile Yapay Zekâ Destekli Akış Gözlemi</title>
+<link rel="stylesheet" href="gozlem.css">
+<script type="module" src="gozlem.js"></script>
+</head>
+<body>
+<header><a href="../index.html">← Kontrol paneli</a><span>AEORO WIND</span></header>
+<main>
+<h1>Sis ve kamera gözlemi</h1>
+<p class="intro">Test kesitini kadraja alın. Sis izinin görünürlüğünü aynı ışık ve kamera açısında kaydedin.</p>
+<div class="layout">
+<section class="viewer">
+<h2>Kamera görüntüsü</h2>
+<div id="screen"><p id="placeholder">Bir görüntü kaynağı seçin.</p></div>
+<p id="state" role="status">Kaynak bağlı değil.</p>
+<div class="sourceControls">
+<label>Kaynak <select id="mode"><option value="local">Bu cihazın kamerası</option><option value="mjpeg">Deneyap · MJPEG / JPEG akışı</option><option value="video">Kamera · tarayıcı video akışı</option><option value="file">Kayıtlı video</option></select></label>
+<label id="addressLine" hidden>Akış adresi <input type="url" id="url" placeholder="http://…" autocomplete="off"></label>
+<label id="fileLine" hidden>Video dosyası <input id="file" type="file" accept="video/*"></label>
+<div><button id="connect">Görüntüyü aç</button> <button id="stop" class="secondary" disabled>Kapat</button></div></div>
+<label class="flag"><input type="checkbox" id="fog"> Deneyde sis kaynağı açık</label>
+<small>Bu işaret, operatörün deney koşulu kaydıdır. Sis cihazı kendi kumandasıyla çalıştırılır.</small>
+</section>
+<section class="side"><h2>Görünürlük desteği</h2>
+<p>Aynı oturumda yeni kareleri etiketleyin. Her durum için en az üç farklı örnek kaydedildiğinde yerel sınıflandırıcı çalışır.</p>
+<div class="labels"><button id="clearRef" class="secondary" disabled>İz görünmüyor <b id="nClear">0</b></button> <button id="fogRef" class="secondary" disabled>İz görünüyor <b id="nFog">0</b></button></div>
+<p id="result" class="result" aria-live="polite">Model için örnek bekleniyor.</p>
+<small>Öneri, kadrajda iz görünürlüğüne ilişkindir. Hız ve basınç ölçümü ayrı sensör gerektirir.</small>
+<h3>Bağımsız gözlem</h3><p>Kalibrasyona eklemediğiniz yeni bir kareyi gözle değerlendirin.</p>
+<div class="row"><label>İnsan değerlendirmesi <select id="human"><option value="visible">İz görünüyor</option><option value="clear">İz görünmüyor</option><option value="uncertain">Kararsız</option></select></label><button id="record" class="secondary" disabled>Gözlemi kaydet</button></div>
+<p id="notes" role="status">Gözlem kaydı yok.</p>
+<button id="csv" class="secondary" disabled>Gözlem CSV’sini indir</button>
+</section></div>
+</main>
+</body></html>

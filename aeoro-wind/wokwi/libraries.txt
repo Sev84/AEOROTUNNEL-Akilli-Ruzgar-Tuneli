@@ -1,0 +1,6 @@
+HX711
+Adafruit BMP085 Library
+Adafruit GFX Library
+Adafruit SSD1306
+Adafruit BusIO
+PubSubClient

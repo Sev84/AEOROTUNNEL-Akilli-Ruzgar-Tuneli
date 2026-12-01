@@ -101,6 +101,18 @@
         .terminal-line::before {
             content: '> ';
         }
+
+        .aeoro-links { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.2rem; }
+        .aeoro-links a, #devre a { color: #f9fafb; font-weight: 650; text-decoration: underline; text-underline-offset: .22rem; }
+        .aeoro-links a:focus-visible, #devre a:focus-visible { outline: 2px solid #f87171; outline-offset: 4px; }
+        .aeoro-columns { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 2rem; }
+        .aeoro-parts { width: 100%; border-collapse: collapse; margin: .7rem 0; }
+        .aeoro-parts td, .aeoro-parts th { border-bottom: 1px solid #374151; text-align: left; padding: .50rem .2rem; }
+        .aeoro-parts td:last-child, .aeoro-parts th:last-child { text-align: right; }
+        .aeoro-tools { padding-left: 1.25rem; list-style: disc; }
+        .aeoro-tools li { margin: .85rem 0; }
+        .aeoro-note { color: #d1d5db; line-height: 1.55; }
+        @media (max-width: 800px) { .aeoro-columns { grid-template-columns: minmax(0,1fr); gap: 1.3rem; } }
     </style>
 </head>
 <body class="text-gray-200">
@@ -127,6 +139,7 @@
                 <nav class="hidden md:flex items-center justify-center font-semibold text-gray-300">
                     <a href="#dashboard" class="nav-link active">Kontrol Paneli</a>
                     <a href="#aerodynamics" class="nav-link">Aerodinamik Nedir?</a>
+                    <a href="#devre" class="nav-link">Devre</a>
                     <a href="gozlem/index.html" class="nav-link">Sis ve Kamera</a>
                     <a href="#terminal" class="nav-link">Veri Terminali</a>
                     <a href="#about" class="nav-link">Proje Hakkında</a>
@@ -153,7 +166,7 @@
                             </div>
                         </div>
                         
-                        <div class="panel p-4 rounded-xl"><a href="gozlem/index.html" class="text-white font-bold underline">Sis ve kamera gözlemini aç →</a><p class="text-sm text-gray-300 mt-2">Bu kontrol panelindeki sayısal sensör değerleri simülasyonla üretilir. Kamera ekranında seçtiğiniz görüntü kaynağı kullanılır.</p></div>
+                        <div class="panel p-4 rounded-xl"><div class="aeoro-links"><a href="gozlem/index.html">Sis ve kamera gözlemini aç</a><a href="#devre">Devre ve simülatörler</a></div><p class="text-sm text-gray-300 mt-2">Bu kontrol panelindeki sayısal sensör değerleri simülasyonla üretilir. Kamera ekranında seçtiğiniz görüntü kaynağı kullanılır.</p></div>
                         <!-- Infographic -->
                         <div class="panel p-4 sm:p-6 rounded-xl shadow-lg">
                             <h2 class="text-xl font-semibold text-white mb-4">Sistem Çalışma Prensibi</h2>
@@ -219,6 +232,39 @@
                                     <div><p class="text-sm text-gray-400">Hava Hızı (Anemometre)</p><p id="speedValue" class="text-2xl font-bold text-white">--- m/s</p></div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="devre" aria-labelledby="devre-title">
+                <div class="panel p-6 sm:p-8 rounded-xl">
+                    <h2 id="devre-title" class="text-2xl sm:text-3xl font-bold text-white mb-6">Devre ve simülatörler</h2>
+                    <div class="aeoro-columns">
+                        <div>
+                            <h3 class="text-xl font-semibold text-white">Fiziksel tünelde korunan parçalar</h3>
+                            <table class="aeoro-parts"><thead><tr><th scope="col">Parça</th><th scope="col">Adet</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Deneyap Kart</td><td>1</td></tr>
+                                    <tr><td>BMP180 basınç sensörü</td><td>1</td></tr>
+                                    <tr><td>HX711 modülü ve yük hücresi</td><td>1 takım</td></tr>
+                                    <tr><td>12 V sabit devirli fan</td><td>2</td></tr>
+                                    <tr><td>Güç adaptörü</td><td>1</td></tr>
+                                    <tr><td>TCS34725 renk sensörü</td><td>1</td></tr>
+                                    <tr><td>HC-05 Bluetooth modülü</td><td>1</td></tr>
+                                    <tr><td>Mikro SD kart modülü</td><td>1</td></tr>
+                                </tbody>
+                            </table>
+                            <p class="aeoro-note">Önceki tasarımın kabloları, bağlantı elemanları ve gövdesi de korunur. TCS34725 ve mikro SD maliyet listesinde yer alır. Bu iki modülün ayrı çalışma testi henüz belgelenmedi.</p>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold text-white">2026 eklemeleri</h3>
+                            <p class="aeoro-note mt-2">Fiziksel düzeneğe sis modülü ve Deneyap Kamera eklenmesi planlanıyor. Kamera paneli, seçtiğiniz görüntüde sis izini etiketlemenize ve yerel modelin önerisini kaydetmenize olanak verir.</p>
+                            <ul class="aeoro-tools">
+                                <li><a href="gozlem/index.html">Sis ve kamera gözlemi</a><br>Tarayıcı kamerası, uyumlu yayın veya yerel video.</li>
+                                <li><a href="wokwi/index.html">Wokwi için AEORO WIND devresi</a><br>21 eski şema öğesi, 37 eski bağlantı ve eklenen sis gözlem anahtarı. Önceki Wokwi devresindeki ESP32 DevKit sanal karttır.</li>
+                                <li><a href="https://velxio.dev/editor/">Velxio kamera simülatörü editörü</a><br>Kart listesinden ESP32-CAM seçerek kamera kartı örneğini açabilirsiniz.</li>
+                            </ul>
                         </div>
                     </div>
                 </div>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wokwi ESP32 devresi | AEORO WIND</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;color:#f3f4f6;background:#111827}
+body{margin:0}main{max-width:50rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem}
+nav{margin-bottom:2.5rem}h1{font-size:clamp(1.85rem,5vw,3rem);line-height:1.14;margin:.6rem 0 1rem}
+h2{font-size:1.23rem;margin:1.8rem 0 .4rem}p{margin:.5rem 0 1rem;color:#d1d5db}li{padding:.2rem 0}
+a{display:inline-block;min-height:1.5em;color:#fda4af;text-underline-offset:.2rem}a:focus-visible{outline:2px solid white;outline-offset:4px}
+.links{display:flex;flex-wrap:wrap;gap:.6rem}.action{font-weight:650;border:1px solid #6b7280;border-radius:.45rem;padding:.55rem .9rem;color:white;text-decoration:none}
+.primary{background:#991b1b;border-color:#dc2626}code{overflow-wrap:anywhere;color:#f3f4f6}
+</style></head><body><main>
+<nav><a href="../index.html#devre">AEORO WIND devre paneline dön</a></nav>
+<h1>Wokwi ESP32 devresi</h1>
+<p>Önceki eğitim devresinin 21 öğesi ve 37 bağlantısı korunur. Yeni anahtarın durumu seri monitörde ve OLED ekranda görülür. Fiziksel tünelde Deneyap Kart kullanılır.</p>
+<div class="links"><a class="action primary" download href="AEORO_WIND_Wokwi_Kaynaklari.zip">Devre kaynaklarını indir</a>
+<a class="action" href="https://wokwi.com/projects/new/esp32">Wokwi ESP32 editörü</a></div>
+<h2>Devreyi açma</h2>
+<ol><li>ZIP’i açın. ESP32 editörünü açıp <a href="sketch.ino" download>sketch.ino</a>, <a href="diagram.json" download>diagram.json</a> ve <a href="libraries.txt" download>libraries.txt</a> içeriklerini aynı adlı sekmelere alın. Eksik sekmeyi yeni dosya olarak ekleyin.</li>
+<li>Devreyi başlatın ve seri monitörü açın. “SIS MODU” anahtarını kaydırdığınızda <code>fog_operator_on</code> alanı sol konumda <code>false</code>, sağda <code>true</code> olur.</li>
+<li>Görüntü için <a href="../gozlem/index.html">kamera gözlem panelini</a> açın. Sanal anahtar gözlem koşulunu işaretler. Kameranın görüntüsü seçtiğiniz dış kaynaktan gelir.</li></ol>
+</main></body></html>

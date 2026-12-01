@@ -1,0 +1,457 @@
+{
+  "version": 1,
+  "author": "AEORO WIND – sis gözlem simülasyonu",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "id": "esp",
+      "type": "board-esp32-devkit-c-v4",
+      "left": 320,
+      "top": 150,
+      "attrs": {}
+    },
+    {
+      "id": "bmp",
+      "type": "board-bmp180",
+      "left": 60,
+      "top": 50,
+      "attrs": {
+        "temperature": "24",
+        "pressure": "101325"
+      }
+    },
+    {
+      "id": "load",
+      "type": "wokwi-hx711",
+      "left": 50,
+      "top": 230,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "id": "oled",
+      "type": "board-ssd1306",
+      "left": 570,
+      "top": 50,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "id": "target",
+      "type": "wokwi-potentiometer",
+      "left": 30,
+      "top": 520,
+      "attrs": {
+        "value": "640"
+      }
+    },
+    {
+      "id": "targettxt",
+      "type": "wokwi-text",
+      "left": 30,
+      "top": 590,
+      "attrs": {
+        "text": "HEDEF 0-8 m/s"
+      }
+    },
+    {
+      "id": "loss",
+      "type": "wokwi-potentiometer",
+      "left": 200,
+      "top": 520,
+      "attrs": {
+        "value": "300"
+      }
+    },
+    {
+      "id": "losstxt",
+      "type": "wokwi-text",
+      "left": 200,
+      "top": 590,
+      "attrs": {
+        "text": "YAZILIM MODELI KAYBI"
+      }
+    },
+    {
+      "id": "manual",
+      "type": "wokwi-potentiometer",
+      "left": 370,
+      "top": 520,
+      "attrs": {
+        "value": "512"
+      }
+    },
+    {
+      "id": "manualtxt",
+      "type": "wokwi-text",
+      "left": 370,
+      "top": 590,
+      "attrs": {
+        "text": "ELLE HIZ 0-10 m/s"
+      }
+    },
+    {
+      "id": "start",
+      "type": "wokwi-pushbutton",
+      "left": 570,
+      "top": 210,
+      "attrs": {
+        "color": "green",
+        "label": "RUN / STOP"
+      }
+    },
+    {
+      "id": "stop",
+      "type": "wokwi-pushbutton",
+      "left": 700,
+      "top": 210,
+      "attrs": {
+        "color": "red",
+        "label": "STOP (kilitli)"
+      }
+    },
+    {
+      "id": "mode",
+      "type": "wokwi-pushbutton",
+      "left": 570,
+      "top": 340,
+      "attrs": {
+        "color": "blue",
+        "label": "PI / SABIT (dururken)"
+      }
+    },
+    {
+      "id": "fault",
+      "type": "wokwi-pushbutton",
+      "left": 700,
+      "top": 340,
+      "attrs": {
+        "color": "red",
+        "label": "SENSOR ARIZA DENEYI"
+      }
+    },
+    {
+      "id": "input",
+      "type": "wokwi-slide-switch",
+      "left": 570,
+      "top": 470,
+      "attrs": {
+        "value": "",
+        "bounce": "0"
+      }
+    },
+    {
+      "id": "inputtxt",
+      "type": "wokwi-text",
+      "left": 540,
+      "top": 520,
+      "attrs": {
+        "text": "SOL: YAZILIM MODELI | SAG: ELLE HIZ"
+      }
+    },
+    {
+      "id": "pwm",
+      "type": "wokwi-led",
+      "left": 600,
+      "top": 620,
+      "attrs": {
+        "color": "red",
+        "label": "FAN KOMUTU TEMSILI"
+      }
+    },
+    {
+      "id": "pwmR",
+      "type": "wokwi-resistor",
+      "left": 560,
+      "top": 660,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "alarm",
+      "type": "wokwi-led",
+      "left": 740,
+      "top": 620,
+      "attrs": {
+        "color": "red",
+        "label": "ARIZA"
+      }
+    },
+    {
+      "id": "alarmR",
+      "type": "wokwi-resistor",
+      "left": 700,
+      "top": 660,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "title",
+      "type": "wokwi-text",
+      "left": 260,
+      "top": -40,
+      "attrs": {
+        "text": "WIND | IoT DEVRE TASLAGI V01\nTUM VERILER SIMULASYONDUR; GERCEK FAN YOK"
+      }
+    },
+    {
+      "id": "fog",
+      "type": "wokwi-slide-switch",
+      "top": 432,
+      "left": 740,
+      "attrs": {
+        "bounce": "0"
+      }
+    },
+    {
+      "id": "fogLabel",
+      "type": "wokwi-text",
+      "top": 473,
+      "left": 704,
+      "attrs": {
+        "text": "SIS MODU   KAPALI / ACIK"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "target:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "target:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "target:SIG",
+      "esp:34",
+      "green",
+      []
+    ],
+    [
+      "loss:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "loss:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "loss:SIG",
+      "esp:35",
+      "green",
+      []
+    ],
+    [
+      "manual:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "manual:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "manual:SIG",
+      "esp:36",
+      "green",
+      []
+    ],
+    [
+      "start:1.l",
+      "esp:25",
+      "purple",
+      []
+    ],
+    [
+      "start:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "stop:1.l",
+      "esp:26",
+      "purple",
+      []
+    ],
+    [
+      "stop:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "mode:1.l",
+      "esp:27",
+      "purple",
+      []
+    ],
+    [
+      "mode:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "fault:1.l",
+      "esp:13",
+      "purple",
+      []
+    ],
+    [
+      "fault:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "input:2",
+      "esp:14",
+      "purple",
+      []
+    ],
+    [
+      "input:1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:18",
+      "pwmR:1",
+      "orange",
+      []
+    ],
+    [
+      "pwmR:2",
+      "pwm:A",
+      "orange",
+      []
+    ],
+    [
+      "pwm:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:19",
+      "alarmR:1",
+      "orange",
+      []
+    ],
+    [
+      "alarmR:2",
+      "alarm:A",
+      "orange",
+      []
+    ],
+    [
+      "alarm:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "bmp:3.3V",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "bmp:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "load:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "load:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "oled:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "oled:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "bmp:SDA",
+      "esp:21",
+      "blue",
+      []
+    ],
+    [
+      "bmp:SCL",
+      "esp:22",
+      "green",
+      []
+    ],
+    [
+      "oled:SDA",
+      "esp:21",
+      "blue",
+      []
+    ],
+    [
+      "oled:SCL",
+      "esp:22",
+      "green",
+      []
+    ],
+    [
+      "load:DT",
+      "esp:32",
+      "yellow",
+      []
+    ],
+    [
+      "load:SCK",
+      "esp:33",
+      "yellow",
+      []
+    ],
+    [
+      "fog:2",
+      "esp:23",
+      "orange",
+      []
+    ],
+    [
+      "fog:3",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

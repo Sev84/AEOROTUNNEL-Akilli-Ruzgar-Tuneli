@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deney grafikleri · AEORO WIND</title>
+  <link rel="stylesheet" href="deney.css">
+  <script src="veri.js" defer></script><script src="deney.js" defer></script><script src="seri.js" defer></script>
+</head>
+<body>
+<header><strong>AEORO WIND</strong><nav><a href="../">Proje</a><a href="../gozlem/">Kamera gözlemi</a></nav></header>
+<main>
+  <h1>Deney grafikleri</h1>
+  <p class="intro">Tünelden aldığınız ölçümleri ve kamera gözlemlerini model, açı ve denemeye göre inceleyin. Dosyalar bu tarayıcı oturumunda işlenir.</p>
+  <section class="load">
+    <div><h2>Kayıtları aç</h2><p>Fiziksel sensör CSV veya JSONL dosyanızı, Wokwi seri kaydını ya da kamera panelinden indirdiğiniz CSV’yi seçin.</p></div>
+    <div class="actions"><label class="btn file">Dosya seç<input id="files" type="file" multiple accept=".csv,.jsonl,.ndjson,.txt,text/csv"></label><button id="sample" type="button" class="secondary">Wokwi oturumunu aç</button><a href="fiziksel-sablon.csv" download>Boş ölçüm şablonu ↓</a></div>
+    <p id="status" role="status"></p><div id="serialBox"></div>
+    <details><summary>Dosya biçimi ve fiziksel kayıt</summary><p>Fiziksel kayıtta <code>kind</code> alanına <code>PHYSICAL</code>, Wokwi kaydında <code>SIMULATION</code> yazılır. Her oturum için bir kimlik ve satır başına cihaz süresi (<code>t_ms</code>) veya saat dilimli zaman (<code>zaman_utc</code>) gerekir. <code>force_N</code> seçilen eksendeki kuvvet, <code>pressure_Pa</code> mutlak basınçtır. Eksik ölçü için alanı boş bırakın veya JSON’da <code>null</code> kullanın.</p>
+    <p>Model adı, deneme numarası, eksen ve yerleşim açısı farklı deneylerin karşılaştırılmasını sağlar. CSV’de noktalı virgül veya virgül ayırıcı kullanılabilir. Kamera CSV’sinde panelin özgün başlıklarını koruyun.</p><p><a href="../olcum/AEORO_WIND_Olcum.h" download>Fiziksel kayıt kodunu indir</a> · <a href="../olcum/Kullanim.txt">Kayıt kodunun kullanımı</a></p></details>
+  </section>
+  <section><h2>Ölçüm seçimi</h2>
+    <div class="filters"><label>Veri kaynağı<select id="source"><option value="physical">Fiziksel ölçüm</option><option value="simulation">Wokwi · SIMULATION</option><option value="camera">Kamera gözlemi</option></select></label>
+    <label>Model<select id="model"></select></label><label>Deneme<select id="trial"></select></label><label>Ölçüm ekseni<select id="axis"></select></label><label>Yerleşim açısı<select id="angle"></select></label></div>
+    <div class="selection"><label>Grafikte gösterilecek oturum<select id="run"></select></label><span id="scope" class="scope"></span></div>
+    <div id="charts"></div>
+  </section>
+  <section><h2>Model ve deneme karşılaştırması</h2><p id="compareNote"></p><div class="scroll" tabindex="0"><table id="comparison"></table></div></section>
+  <section id="sync"><h2>Görüntü ile fiziksel ölçümü eşleştir</h2>
+  <p>Aynı deneye ait iki kaydı seçin. Model ve deneme numarası aynı olmalı, kaydedilmiş açıların da uyuşması gerekir. Eşleşme, seçilen fiziksel eksene aittir.</p>
+  <div class="filters two"><label>Fiziksel ölçüm oturumu<select id="syncPhys"></select></label><label>Kamera oturumu<select id="syncCam"></select></label>
+  <label>Zaman eşleme yöntemi<select id="method"><option value="off">Yöntem seçin</option><option value="utc">Doğrulanmış ortak UTC saati</option><option value="anchors">İki ortak olay işareti</option></select></label><label>En büyük zaman farkı (ms)<input id="tolerance" type="number" min="0" step="1" value="250"></label></div>
+  <div id="utcFields" hidden><p>Canlı kameranın gözlem zamanı ile fiziksel kaydın UTC zamanının aynı saati kullandığını ve görüntü gecikmesinin toleransa uygun olduğunu doğrulayın. Dosyadan oynatılan videolarda ortak olay yöntemini kullanın.</p></div>
+  <div id="anchorFields" hidden><p>Video dosyasında oynatma saniyesini, canlı kamerada kayıtlı UTC damgasını kullanın. Her ortak olay için fiziksel cihazdaki karşılık gelen milisaniyeyi girin. Eşleştirme iki olayın arasını kapsar.</p>
+  <div class="filters anchor"><label>1. olay · Kamera<input id="c1" autocomplete="off"></label><label>1. olay · Cihaz (ms)<input id="p1" type="number" min="0" step="any"></label><label>2. olay · Kamera<input id="c2" autocomplete="off"></label><label>2. olay · Cihaz (ms)<input id="p2" type="number" min="0" step="any"></label></div></div>
+  <label class="check"><input id="confirm" type="checkbox"> İki kaydın aynı fiziksel deneye ait olduğunu ve seçtiğim zaman dayanağını doğruladım.</label>
+  <button type="button" id="join">Kayıtları eşleştir</button><p id="joinStatus" role="status"></p><div class="scroll" tabindex="0"><table id="matches"></table></div></section>
+  <section><details><summary>Grafikteki oturumun satırları</summary><p>Eksik alanlar çizgi (—) ile gösterilir. Zaman işaretlerini ve grafikteki noktaları burada okuyabilirsiniz.</p><div class="scroll" tabindex="0"><table id="rows"></table></div><div class="pager"><button id="prev" class="secondary" type="button">Önceki</button><span id="page"></span><button id="next" class="secondary" type="button">Sonraki</button></div></details></section>
+</main></body></html>

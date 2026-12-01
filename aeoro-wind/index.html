@@ -112,6 +112,10 @@
         .aeoro-tools { padding-left: 1.25rem; list-style: disc; }
         .aeoro-tools li { margin: .85rem 0; }
         .aeoro-note { color: #d1d5db; line-height: 1.55; }
+        @media (min-width: 768px) and (max-width: 1279px) {
+            header nav { flex-wrap: wrap; }
+            header nav .nav-link { padding: .24rem .5rem; font-size: .875rem; }
+        }
         @media (max-width: 800px) { .aeoro-columns { grid-template-columns: minmax(0,1fr); gap: 1.3rem; } }
     </style>
 </head>
@@ -141,6 +145,7 @@
                     <a href="#aerodynamics" class="nav-link">Aerodinamik Nedir?</a>
                     <a href="#devre" class="nav-link">Devre</a>
                     <a href="gozlem/index.html" class="nav-link">Sis ve Kamera</a>
+                    <a href="deney/" class="nav-link">Model deneyleri ve grafikler</a>
                     <a href="#terminal" class="nav-link">Veri Terminali</a>
                     <a href="#about" class="nav-link">Proje Hakkında</a>
                 </nav>
@@ -166,7 +171,7 @@
                             </div>
                         </div>
                         
-                        <div class="panel p-4 rounded-xl"><div class="aeoro-links"><a href="gozlem/index.html">Sis ve kamera gözlemini aç</a><a href="#devre">Devre ve simülatörler</a></div><p class="text-sm text-gray-300 mt-2">Bu kontrol panelindeki sayısal sensör değerleri simülasyonla üretilir. Kamera ekranında seçtiğiniz görüntü kaynağı kullanılır.</p></div>
+                        <div class="panel p-4 rounded-xl"><div class="aeoro-links"><a href="gozlem/index.html">Sis ve kamera gözlemini aç</a><a href="deney/">Model deneyleri ve grafikler</a><a href="#devre">Devre ve simülatörler</a></div><p class="text-sm text-gray-300 mt-2">Bu kontrol panelindeki sayısal sensör değerleri simülasyonla üretilir. Kamera ekranında seçtiğiniz görüntü kaynağı kullanılır.</p></div>
                         <!-- Infographic -->
                         <div class="panel p-4 sm:p-6 rounded-xl shadow-lg">
                             <h2 class="text-xl font-semibold text-white mb-4">Sistem Çalışma Prensibi</h2>

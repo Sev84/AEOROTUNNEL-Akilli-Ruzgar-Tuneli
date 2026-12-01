@@ -7,15 +7,17 @@
 <script type="module" src="gozlem.js"></script>
 </head>
 <body>
-<header><a href="../index.html">← Kontrol paneli</a><span>AEORO WIND</span></header>
+<header><nav><a href="../index.html">Kontrol paneli</a> · <a href="../deney/index.html">Deney grafikleri</a></nav><span>AEORO WIND</span></header>
 <main>
 <h1>Sis ve kamera gözlemi</h1>
 <p class="intro">Test kesitini kadraja alın. Sis izinin görünürlüğünü aynı ışık ve kamera açısında kaydedin.</p>
 <div class="layout">
 <section class="viewer">
 <h2>Kamera görüntüsü</h2>
-<div id="screen"><p id="placeholder">Bir görüntü kaynağı seçin.</p></div>
+<div id="screen"><p id="placeholder">Bir görüntü kaynağı seçin.</p><div id="frozenView" hidden><canvas id="frozenFrame" tabindex="0" aria-label="Donmuş karede iz kenarlarını işaretleme" aria-describedby="measureState"></canvas></div></div>
 <p id="state" role="status">Kaynak bağlı değil.</p>
+<div class="measureControls"><button id="freeze" class="secondary" disabled>Kareyi dondur ve izi ölç</button> <button id="cancelMeasure" class="secondary" hidden>Ölçümü iptal et</button></div>
+<p id="measureState" role="status">Modelin gerisinde aynı kesiti seçin. Karşılaştırırken model konumunu, kamerayı, çözünürlüğü ve yakınlaştırmayı sabit tutun. İz genişliği görüntü pikseliyle ölçülür.</p>
 <div class="sourceControls">
 <label>Kaynak <select id="mode"><option value="local">Bu cihazın kamerası</option><option value="mjpeg">Deneyap · MJPEG / JPEG akışı</option><option value="video">Kamera · tarayıcı video akışı</option><option value="file">Kayıtlı video</option></select></label>
 <label id="addressLine" hidden>Akış adresi <input type="url" id="url" placeholder="http://…" autocomplete="off"></label>
@@ -30,9 +32,21 @@
 <p id="result" class="result" aria-live="polite">Model için örnek bekleniyor.</p>
 <small>Öneri, kadrajda iz görünürlüğüne ilişkindir. Hız ve basınç ölçümü ayrı sensör gerektirir.</small>
 <h3>Bağımsız gözlem</h3><p>Kalibrasyona eklemediğiniz yeni bir kareyi gözle değerlendirin.</p>
-<div class="row"><label>İnsan değerlendirmesi <select id="human"><option value="visible">İz görünüyor</option><option value="clear">İz görünmüyor</option><option value="uncertain">Kararsız</option></select></label><button id="record" class="secondary" disabled>Gözlemi kaydet</button></div>
+<form id="observationForm">
+<div class="experimentFields">
+<label>Model kodu veya adı <input id="testModel" type="text" required></label>
+<label>Deneme no <input id="trialNumber" type="number" min="1" step="1" value="1" required></label>
+<label>Yerleşim açısı (°, isteğe bağlı) <input id="placementAngle" type="text" inputmode="decimal" placeholder="Örn. −5,5"></label>
+</div>
+<div class="row"><label>İnsan değerlendirmesi <select id="human"><option value="visible">İz görünüyor</option><option value="clear">İz görünmüyor</option><option value="uncertain">Kararsız</option></select></label><button type="submit" id="record" class="secondary" disabled>Gözlemi kaydet</button></div>
+</form>
 <p id="notes" role="status">Gözlem kaydı yok.</p>
 <button id="csv" class="secondary" disabled>Gözlem CSV’sini indir</button>
 </section></div>
+<section id="observationLog" class="log" hidden>
+<h2>Kaydedilen gözlemler</h2>
+<div class="tableScroll" tabindex="0" role="region" aria-label="Gözlem kayıtları">
+<table><thead><tr><th scope="col">Model</th><th scope="col">Deneme no</th><th scope="col">Açı (°)</th><th scope="col">Sis kaynağı</th><th scope="col">İnsan değerlendirmesi</th><th scope="col">Görüntü önerisi</th><th scope="col">İz genişliği (px)</th><th scope="col">Kesit x (px)</th><th scope="col">Kare (px)</th></tr></thead><tbody id="observationRows"></tbody></table></div>
+</section>
 </main>
 </body></html>

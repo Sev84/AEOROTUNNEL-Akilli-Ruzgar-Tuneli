@@ -1,0 +1,24 @@
+AEORO WIND | Fiziksel ölçümleri grafik paneline aktarma
+
+1. AEORO_WIND_Olcum.h dosyasını mevcut Deneyap/ESP32 Arduino taslağının yanına koyun ve taslağa #include "AEORO_WIND_Olcum.h" ekleyin. Yalnız fiziksel kartın gerçek sensör okuma yoluna ekleyin. Wokwi kayıtları kendi SIMULATION etiketini kullanır. Başlık pin ayarlamaz, sensör veya seri bağlantı başlatmaz. Mevcut fan, sensör okuma kodu, HC-05 ve mikro SD bağlantıları korunur.
+
+2. Her denemede kamera paneliyle aynı model adını, deneme numarasını ve varsa yerleşim açısını kullanın. Örnekteki oturum/model/eksen adlarını kendi deneyinize göre değiştirin. Kart yeniden başladığında veya derin uykudan döndüğünde yeni bir oturum kimliği verin. Eksen adını yük hücresinin kurulumuna göre yazın ve pozitif yönü deney defterine kaydedin.
+
+   AeoroWind::Deneme deney = {"oturum-01", "Model A", 1, NAN, "boyuna"};
+
+3. Mevcut ölçüm alma bloğunda, ölçüm anına yakın bir kez cihaz zamanını alın.
+
+   const uint64_t tMs = AeoroWind::cihazZamaniMs();
+   AeoroWind::Okuma okuma;
+
+   Elinizde geçerli HX711 ölçümü varsa okuma.kuvvetN alanına o ölçümü newton cinsinden aktarın. okuma.yukGecerli o andaki okuma durumunu, okuma.daraDogrulandi ve okuma.yukOlcegiDogrulandi fiilî dara ve yük ölçeği kontrollerinizin sonuçlarını alır. Kuvvetin işareti eksene göre korunur. Bilinen sıfır kuvvet 0 olarak yazılır. BMP180 için okuma.mutlakBasincPa değerini paskal cinsinden, okuma.basincGecerli ve okuma.basincKalibrasyonuDogrulandi alanlarını ilgili kontrollerin sonuçlarıyla doldurun. Başlıkta varsayılan değerler boş ve doğrulama bayrakları kapalıdır. Geçersiz, doğrulanmamış veya eksik kanal JSON satırında null kalır. Hız alanı üretilmez.
+
+4. Okumadan sonra mevcut açık bir çıktı hedefine her ölçüm için bir satır yazın.
+
+   bool yazildi = AeoroWind::fizikselKayitYaz(Serial, deney, tMs, okuma);
+
+   Serial yerine ayrı bir JSONL dosyası olarak açtığınız SD File nesnesi de verilebilir. Eski dosya/kayıt biçimine yeni satırları karıştırmayın. İşlev çıktı tamamlandığında true döndürür. Seri monitörden alıyorsanız yalnız tam JSON satırlarını bir .jsonl dosyasına kaydedin. Kısmen yazılan satırı kullanmayın.
+
+5. Kamera ve cihaz saatleri farklıdır. Başlangıç ve bitişte iki ortak olayı gözlemleyip kamera UTC’sini/video saniyesini kaydedin. Karşılık gelen fiziksel örnek için son parametreye tek seferlik ortak olay adı verilebilir, örneğin AeoroWind::fizikselKayitYaz(Serial, deney, tMs, okuma, "baslangic"). Bu çağrı o örneğin normal kayıt çağrısının yerini alır. t_ms cihazın açılışına göre milisaniyedir. Başlık UTC tahmini yapmaz.
+
+6. Veri dosyasını proje sayfasındaki karşılaştırmalı deney panelinde açın. kind=PHYSICAL olarak işaretlenen satırlar fiziksel ölçümlere ayrılmıştır. Deneyap Kart, HX711 ve BMP180 ile gerçek kayıt doğrulaması sahada yapılacaktır.

@@ -3,6 +3,8 @@ const $ = id=>document.getElementById(id);
 const names={clear:'İz görünmüyor',visible:'İz görünüyor',uncertain:'Kararsız',untrained:'Kalibrasyon bekleniyor'};
 let model=new VisibilityModel(), player=null, objectUrl=null, epoch=0, frame=null, prediction='untrained', timer=null, timeout=null, analysis=true, session=0;
 const records=[];
+let frozen=null;
+const measureHelp=$('measureState').textContent;
 let canvas,ctx;
 function clearCanvas(){
   canvas=document.createElement('canvas');canvas.width=WIDTH;canvas.height=HEIGHT;
@@ -14,10 +16,12 @@ function modelStatus(){
   $('nClear').textContent=model.samples.clear.length;
   const label=model.ready()?'Görüntü önerisi · '+names[prediction]:'Model için her sınıftan üç farklı örnek kaydedin.';
   if($('result').textContent!==label) $('result').textContent=label;
-  $('clearRef').disabled=$('fogRef').disabled=!frame;
-  $('record').disabled=!frame || !model.ready();
+  $('clearRef').disabled=$('fogRef').disabled=!frame || Boolean(frozen);
+  $('freeze').disabled=!frame || Boolean(frozen);
+  $('record').disabled=!frame || Boolean(frozen && frozen.widthPx===null);
 }
 function disconnect(){
+  releaseFrame();
   epoch++;clearInterval(timer);clearTimeout(timeout);timer=null;timeout=null;
   if(player){
     if(player instanceof HTMLVideoElement){
@@ -38,7 +42,7 @@ function configure(){
   $('fileLine').hidden=$('mode').value!=='file';
 }
 function readFrame(){
-  if(!analysis || !player) return;
+  if(!analysis || !player || frozen) return;
   const available=player instanceof HTMLVideoElement?player.readyState>=2:player.naturalWidth>0;
   if(!available)return;
   const fresh=!frame;
@@ -104,21 +108,150 @@ function label(k){
   hint(added?'Kalibrasyon karesi eklendi. Farklı bir kare veya zaman aralığı seçin.':'Bu kare zaten kalibrasyon kümesinde. Yeni bir kare seçin.');
   prediction=model.predict(frame);modelStatus();
 }
-function record(){
-  readFrame(); if(!frame||!model.ready()) return;
+function releaseFrame(){
+  frozen=null;
+  $('frozenView').hidden=true;
+  $('screen').classList.remove('isFrozen');
+  $('cancelMeasure').hidden=true;
+  $('fog').disabled=false;
+  const surface=$('frozenFrame');
+  surface.width=1;surface.height=1;
+  $('measureState').textContent=measureHelp;
+}
+function fitFrozenFrame(){
+  if(!frozen)return;
+  const view=$('frozenView'),surface=$('frozenFrame');
+  const scale=Math.min(view.clientWidth/surface.width,view.clientHeight/surface.height);
+  surface.style.width=surface.width*scale+'px';
+  surface.style.height=surface.height*scale+'px';
+}
+function showFrozenFrame(){
+  const surface=$('frozenFrame'), g=surface.getContext('2d');
+  g.drawImage(frozen.image,0,0);
+  const size=Math.max(1, surface.width/350);
+  g.lineWidth=size;
+  function line(x1,y1,x2,y2,color){
+    g.strokeStyle=color;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  }
+  if(frozen.first){
+    const {x,y}=frozen.first;
+    line(x,0,x,surface.height,'#28c6ff');
+    line(x-4*size,y,x+4*size,y,'#ffb74d');
+    if(frozen.widthPx!==null)line(x-4*size,frozen.lastY,x+4*size,frozen.lastY,'#ffb74d');
+  }
+  if(frozen.cursor){
+    const {x,y}=frozen.cursor;
+    line(x-4*size,y,x+4*size,y,'#fff');
+    line(x,y-4*size,x,y+4*size,'#fff');
+  }
+}
+function freezeFrame(){
+  if(!player || !frame || frozen) return;
+  const isVideo=player instanceof HTMLVideoElement;
+  const width=isVideo?player.videoWidth:player.naturalWidth;
+  const height=isVideo?player.videoHeight:player.naturalHeight;
+  if(!width||!height) return;
+  const snapshot=document.createElement('canvas');
+  snapshot.width=width;snapshot.height=height;
+  const utc=new Date().toISOString();
+  const videoTime=isVideo && $('mode').value==='file'?player.currentTime:null;
+  try {
+    snapshot.getContext('2d').drawImage(player,0,0);
+    ctx.drawImage(snapshot,0,0,WIDTH,HEIGHT);
+    frame=frameFeatures(ctx.getImageData(0,0,WIDTH,HEIGHT).data);
+  } catch {
+    $('measureState').textContent='Kare dondurulamadı. Kayıtlı video kullanarak yeniden deneyin.';
+    return;
+  }
+  frozen={image:snapshot,utc,videoTime,first:null,lastY:null,widthPx:null,cursor:null};
+  prediction=model.predict(frame);
+  const surface=$('frozenFrame');
+  surface.width=width;surface.height=height;
+  $('frozenView').hidden=false;
+  $('screen').classList.add('isFrozen');
+  $('cancelMeasure').hidden=false;
+  $('fog').disabled=true;
+  $('measureState').textContent='Modelin gerisindeki kesitte izin ilk kenarına dokunun. Klavyede oklarla ilerleyip Enter ile işaretleyebilirsiniz.';
+  fitFrozenFrame();showFrozenFrame();modelStatus();
+  surface.focus({preventScroll:true});
+}
+function markEdge(x,y){
+  if(!frozen || frozen.widthPx!==null)return;
+  frozen.cursor=null;
+  if(!frozen.first){
+    frozen.first={x,y};
+    $('measureState').textContent='Kesit x = '+x+' px. Düşey çizgi üzerinde izin öteki kenarını işaretleyin.';
+  }else{
+    frozen.lastY=y;frozen.widthPx=Math.abs(y-frozen.first.y);
+    $('measureState').textContent='İz genişliği '+frozen.widthPx+' px · Kesit x = '+frozen.first.x+' px. Gözlemi kaydedebilir veya ölçümü iptal edebilirsiniz.';
+  }
+  showFrozenFrame();modelStatus();
+}
+function canvasPoint(event){
+  if(!frozen)return;
+  const surface=event.currentTarget,b=surface.getBoundingClientRect();
+  const px=(pos,offset,length,pixels)=>Math.max(0,Math.min(pixels-1,Math.floor((pos-offset)*pixels/length)));
+  markEdge(px(event.clientX,b.left,b.width,surface.width),px(event.clientY,b.top,b.height,surface.height));
+}
+function canvasKey(event){
+  if(!frozen || frozen.widthPx!==null || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(event.key))return;
+  event.preventDefault();
+  const surface=$('frozenFrame'),step=event.shiftKey?10:1;
+  const p=frozen.cursor || {...(frozen.first || {x:Math.floor(surface.width/2),y:Math.floor(surface.height/2)})};
+  if(event.key==='Enter'||event.key===' '){markEdge(p.x,p.y);return;}
+  p.x=frozen.first?frozen.first.x:Math.max(0,Math.min(surface.width-1,p.x+({'ArrowLeft':-step,'ArrowRight':step}[event.key]||0)));
+  p.y=Math.max(0,Math.min(surface.height-1,p.y+({'ArrowUp':-step,'ArrowDown':step}[event.key]||0)));
+  frozen.cursor=p;showFrozenFrame();
+}
+function readExperiment(){
+  const modelInput=$('testModel'), trialInput=$('trialNumber'), angleInput=$('placementAngle');
+  const name=modelInput.value.trim();
+  const trial=trialInput.valueAsNumber;
+  const angleText=angleInput.value.trim().replace('−','-').replace(',','.');
+  modelInput.setCustomValidity(name ? '' : 'Bir model kodu veya adı girin.');
+  trialInput.setCustomValidity(Number.isSafeInteger(trial) && trial>0 ? '' : 'Pozitif bir tam sayı girin.');
+  const validAngle=angleText==='' || (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(angleText) && Number.isFinite(Number(angleText)));
+  angleInput.setCustomValidity(validAngle ? '' : 'Açıyı derece cinsinden bir sayı olarak girin veya alanı boş bırakın.');
+  if(!$('observationForm').reportValidity()) return null;
+  return {name,trial,angle:angleText===''?'':String(Number(angleText))};
+}
+function record(event){
+  event.preventDefault();
+  const experiment=readExperiment();
+  if(!experiment) return;
+  readFrame(); if(!frame || (frozen && frozen.widthPx===null)) return;
   if(model.recorded(frame)){hint('Bu kare kalibrasyonda kullanıldı. Bağımsız değerlendirme için videoda ilerleyin veya görüntünün değişmesini bekleyin.');return;}
-  const t=player instanceof HTMLVideoElement && $('mode').value==='file'?player.currentTime:null;
-  records.push([session,new Date().toISOString(),$('mode').value,t===null?'':t.toFixed(2),$('fog').checked?'açık':'kapalı',names[$('human').value],names[prediction],model.samples.clear.length,model.samples.visible.length]);
-  $('notes').textContent=records.length+' gözlem kaydı. Son karşılaştırma: insan '+names[$('human').value].toLocaleLowerCase('tr')+', model '+names[prediction].toLocaleLowerCase('tr')+'.';
+  const t=frozen?frozen.videoTime:(player instanceof HTMLVideoElement && $('mode').value==='file'?player.currentTime:null);
+  const utc=frozen?frozen.utc:new Date().toISOString();
+  const geometry=frozen?[frozen.widthPx,frozen.first.x,frozen.image.width,frozen.image.height]:['','','',''];
+  const fog=$('fog').checked?'açık':'kapalı';
+  const humanLabel=names[$('human').value], imageLabel=prediction==='untrained'?'':names[prediction];
+  records.push([session,utc,$('mode').value,t===null?'':t.toFixed(2),fog,humanLabel,imageLabel,model.samples.clear.length,model.samples.visible.length,experiment.name,experiment.trial,experiment.angle,...geometry]);
+  const row=$('observationRows').insertRow(0);
+  const angleLabel=experiment.angle===''?'—':Number(experiment.angle).toLocaleString('tr',{maximumFractionDigits:20});
+  for(const value of [experiment.name,experiment.trial,angleLabel,fog,humanLabel,imageLabel || names.untrained,geometry[0]===''?'—':geometry[0],geometry[1]===''?'—':geometry[1],frozen?geometry[2]+' × '+geometry[3]:'—']){
+    row.insertCell().textContent=value;
+  }
+  $('observationLog').hidden=false;
+  $('notes').textContent=records.length+' gözlem kaydı. Son kayıt '+experiment.name+', deneme '+experiment.trial+'.';
   $('csv').disabled=false;
+  if(frozen){releaseFrame();readFrame();modelStatus();}
 }
 function download(){
   if(!records.length)return;
-  const rows=[['oturum','zaman_utc','kaynak','video_saniye','sis_operator_beyani','insan_etiketi','model_onerisi','referans_iz_yok','referans_iz_var'],...records];
+  const rows=[['oturum','zaman_utc','kaynak','video_saniye','sis_operator_beyani','insan_etiketi','model_onerisi','referans_iz_yok','referans_iz_var','model_kodu_adi','deneme_no','yerlesim_acisi_derece','iz_genisligi_px','kesit_x_px','kare_genisligi_px','kare_yuksekligi_px'],...records];
   const data='\uFEFF'+rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(';')).join('\r\n');
   const href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.download='AEORO_WIND_gozlemler.csv';a.href=href;a.click();setTimeout(()=>URL.revokeObjectURL(href),3000);
 }
 $('mode').onchange=configure;$('connect').onclick=connect;$('stop').onclick=disconnect;
-$('clearRef').onclick=()=>label('clear');$('fogRef').onclick=()=>label('visible');$('record').onclick=record;$('csv').onclick=download;
+$('clearRef').onclick=()=>label('clear');$('fogRef').onclick=()=>label('visible');$('observationForm').onsubmit=record;$('csv').onclick=download;
+$('freeze').onclick=freezeFrame;
+$('cancelMeasure').onclick=()=>{releaseFrame();readFrame();modelStatus();};
+$('frozenFrame').onclick=canvasPoint;
+$('frozenFrame').onkeydown=canvasKey;
+new ResizeObserver(fitFrozenFrame).observe($('screen'));
+for(const id of ['testModel','trialNumber','placementAngle']){
+  $(id).addEventListener('input',event=>event.target.setCustomValidity(''));
+}
 window.addEventListener('pagehide',disconnect);configure();

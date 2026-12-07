@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="tr" style="scroll-behavior: smooth;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroTunnel - Akıllı Rüzgar Tüneli Portalı (v2026.2 Firebase &amp; Kamera)</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Tone.js (Sentezlenmiş Ses Efektleri) -->
+    <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #e5e7eb;
+            background-color: #111827;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(45deg, #1f2937, #111827, #374151, #111827);
+            background-size: 400% 400%;
+            animation: wave 15s ease infinite;
+        }
+        @keyframes wave {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @keyframes blink {
+            50% { opacity: 0.3; }
+        }
+        .blinking-dot { animation: blink 1.5s infinite; }
+        .panel {
+            background: rgba(17, 24, 39, 0.65);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .nav-link, .interactive-button {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .nav-link {
+            padding: 0.5rem 0.85rem;
+            border-bottom: 3px solid transparent;
+        }
+        .nav-link.active, .nav-link:hover {
+            color: #ef4444;
+            border-bottom-color: #ef4444;
+        }
+        @keyframes airflow {
+            from { transform: translateX(-80px); opacity: 0.2; }
+            50% { opacity: 0.9; }
+            to { transform: translateX(480px); opacity: 0; }
+        }
+        .air-particle {
+            position: absolute;
+            width: 6px;
+            height: 2px;
+            background: rgba(156, 163, 175, 0.7);
+            border-radius: 999px;
+            animation: airflow 2s linear infinite;
+        }
+        .smoke-particle {
+            position: absolute;
+            width: 24px;
+            height: 6px;
+            background: linear-gradient(90deg, transparent, rgba(226, 232, 240, 0.8), rgba(148, 163, 184, 0.2));
+            border-radius: 999px;
+            filter: blur(1.5px);
+            animation: airflow 2.3s linear infinite;
+        }
+        section {
+            scroll-margin-top: 6rem;
+        }
+        .terminal {
+            background-color: #000;
+            color: #00ff41;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            height: 210px;
+            overflow-y: auto;
+            border: 1px solid #333;
+            font-size: 0.82rem;
+        }
+        .terminal-line::before {
+            content: '> ';
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <!-- Toast Bildirim Alanı -->
+    <div id="toast-container" class="fixed top-24 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Header & Navigation (Orijinal AeroTunnel Üst Çubuğu Korundu) -->
+    <header class="sticky top-0 z-50 panel w-full">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20 gap-3">
+                <!-- Logo & Title Area -->
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="h-12 w-12 rounded-full bg-gradient-to-br from-red-700 to-gray-900 border border-red-500/60 flex items-center justify-center shadow-md shrink-0">
+                        <svg viewBox="0 0 36 36" class="w-8 h-8" fill="none" aria-label="AeroTunnel Logosu">
+                            <path d="M5 13C11 13 15 10 21 10C26 10 29 12 31 12" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M4 18C12 18 17 15 24 16C28 16.5 30 18 32 18" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round"/>
+                            <path d="M6 23C12 23 16 25 22 25C27 25 29 23 31 23" stroke="#f87171" stroke-width="2.2" stroke-linecap="round"/>
+                            <path d="M13 18C16 14 23 14 26 18C23 20 16 20 13 18Z" fill="#ef4444"/>
+                        </svg>
+                    </div>
+                    <svg class="w-12 h-8 hidden sm:block shrink-0" viewBox="0 0 900 600" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Türk Bayrağı">
+                        <path d="M0 0H900V600H0V0Z" fill="#E30A17"/>
+                        <path d="M450 300C450 382.843 382.843 450 300 450C217.157 450 150 382.843 150 300C150 217.157 217.157 150 300 150C382.843 150 450 217.157 450 300Z" fill="#FFFFFF"/>
+                        <path d="M480 300C480 366.274 426.274 420 360 420C293.726 420 240 366.274 240 300C240 233.726 293.726 180 360 180C426.274 180 480 233.726 480 300Z" fill="#E30A17"/>
+                        <path d="M510 300L565.305 346.967L541.901 285.451L601.769 264.549L536.695 253.033L510 195L483.305 253.033L418.231 264.549L478.099 285.451L454.695 346.967L510 300Z" fill="#FFFFFF"/>
+                    </svg>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-white">AEROTUNNEL</h1>
+                        <p class="text-xs sm:text-sm text-gray-400">Akıllı Rüzgar Tüneli Kontrol Paneli</p>
+                    </div>
+                </div>
+                <!-- Navigation Links -->
+                <nav class="hidden md:flex items-center justify-center font-semibold text-sm text-gray-300">
+                    <a href="#dashboard" class="nav-link active">Kontrol Paneli</a>
+                    <a href="#camera-smoke" class="nav-link">Kamera &amp; Sis</a>
+                    <a href="#aerodynamics" class="nav-link">Aerodinamik Nedir?</a>
+                    <a href="#terminal" class="nav-link">Veri Terminali</a>
+                    <a href="#about" class="nav-link">Proje Hakkında</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <main class="space-y-12 mt-4">
+
+            <!-- Section 1: Dashboard (Orijinal Arayüz + Firebase Bağlantı Barı) -->
+            <section id="dashboard" class="space-y-6">
+
+                <!-- Firebase Firestore & USB Deneyap Bağlantı Çubuğu -->
+                <div class="panel p-4 rounded-xl shadow-lg border-l-4 border-amber-500">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span id="fb-dot" class="w-3 h-3 rounded-full bg-amber-400 blinking-dot shrink-0"></span>
+                            <div>
+                                <div class="text-sm font-bold text-white">Firebase Cloud Firestore &amp; Deneyap Kart Veri Köprüsü</div>
+                                <div id="fb-status-text" class="text-xs text-gray-400">Firebase (aeoro-wind-2026) tanımlı — Canlı veri için "Firebase Bağlan" düğmesine tıklayın.</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="fb-project-id" type="text" value="aeoro-wind-2026" placeholder="Firebase Project ID" class="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white w-40" />
+                            <input id="fb-api-key" type="text" value="AIzaSyB5DzKV42VJkyJbvrobWi4kmIOAL6ZyQu4" placeholder="Firebase Web API Key" class="bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white w-44" />
+                            <button id="btn-fb-connect" class="interactive-button bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold py-1.5 px-3.5 rounded-lg">Firebase Bağlan</button>
+                            <button id="btn-fb-disconnect" disabled class="interactive-button bg-gray-700 hover:bg-gray-600 disabled:opacity-45 text-white text-xs font-bold py-1.5 px-3 rounded-lg">Kes</button>
+                            <button id="btn-usb-serial" class="interactive-button bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold py-1.5 px-3 rounded-lg">USB Deneyap</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 flex flex-col gap-6">
+                        <!-- Control Panel (Orijinal + Sis Modülü Düğmesi) -->
+                        <div class="panel p-4 rounded-xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div id="status-indicator" class="w-4 h-4 rounded-full bg-gray-500 transition-colors duration-300"></div>
+                                <span id="status-text" class="font-semibold text-lg text-white">Deney Durumu: Pasif</span>
+                            </div>
+                            <div class="flex flex-wrap gap-3">
+                                <button id="startButton" class="interactive-button bg-red-700 hover:bg-red-600 text-white font-bold py-2 px-5 rounded-lg shadow-md border border-red-500">Başlat</button>
+                                <button id="stopButton" class="interactive-button bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-5 rounded-lg shadow-md disabled:opacity-50" disabled>Durdur</button>
+                                <button id="fogButton" class="interactive-button bg-gray-800 hover:bg-gray-700 text-sky-300 font-bold py-2 px-4 rounded-lg shadow-md border border-sky-500/50">Sis Modülü: Kapalı</button>
+                            </div>
+                        </div>
+
+                        <!-- Infographic (Orijinal Sistem Çalışma Prensibi) -->
+                        <div class="panel p-4 sm:p-6 rounded-xl shadow-lg">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-white">Sistem Çalışma Prensibi</h2>
+                                <span id="tunnel-fog-badge" class="text-xs px-2.5 py-1 rounded-full bg-gray-800 text-gray-300 border border-gray-700">Sis Rölesi (D4): Pasif</span>
+                            </div>
+                            <div class="relative w-full h-48 bg-gray-800/50 rounded-lg overflow-hidden">
+                                <div id="airflow-container" class="absolute inset-0"></div>
+                                <svg class="absolute inset-0 w-full h-full" viewBox="0 0 400 100" preserveAspectRatio="xMidYMid meet">
+                                    <path d="M0 10 L80 10 Q90 15, 100 20 L280 20 Q290 15, 300 10 L400 10 L400 90 L300 90 Q290 85, 280 80 L100 80 Q90 85, 80 90 L0 90 Z" fill="rgba(31, 41, 55, 0.5)" stroke="rgba(156, 163, 175, 0.5)" stroke-width="1"/>
+                                    <text x="40" y="55" font-family="Inter" font-size="10" fill="#9ca3af" text-anchor="middle">Fan</text>
+                                    <rect x="78" y="43" width="14" height="14" rx="2" fill="rgba(56,189,248,0.35)" stroke="#38bdf8" stroke-width="1"/>
+                                    <text x="85" y="68" font-family="Inter" font-size="7" fill="#7dd3fc" text-anchor="middle">Sis</text>
+                                    <path d="M180 35 L220 35 L210 65 Z" fill="#dc2626" />
+                                    <text x="200" y="30" font-family="Inter" font-size="10" fill="#e5e7eb" text-anchor="middle">Test Modeli</text>
+                                    <rect x="230" y="60" width="44" height="15" fill="#1f2937" rx="2"/>
+                                    <text x="252" y="70" font-family="Inter" font-size="8" fill="#e5e7eb" text-anchor="middle">Sensörler</text>
+                                    <rect x="330" y="62" width="48" height="15" fill="#1e1b4b" stroke="#818cf8" rx="2"/>
+                                    <text x="354" y="72" font-family="Inter" font-size="7.5" fill="#c7d2fe" text-anchor="middle">Kamera</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Chart (Orijinal Gerçek Zamanlı Veri Akışı) -->
+                        <div class="panel p-4 sm:p-6 rounded-xl shadow-lg">
+                            <h2 class="text-xl font-semibold text-white mb-4">Gerçek Zamanlı Veri Akışı</h2>
+                            <div class="relative h-64 sm:h-80">
+                                <canvas id="realTimeChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- AI Analysis Result (Orijinal Yapay Zeka Analizi) -->
+                        <div id="ai-analysis-panel" class="panel p-4 sm:p-6 rounded-xl shadow-lg hidden">
+                            <h2 class="text-xl font-semibold text-white mb-4">Yapay Zeka Analizi</h2>
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <div id="ai-result-content" class="flex items-center gap-4">
+                                    <div id="ai-icon-container"></div>
+                                    <div>
+                                        <p id="ai-result-text" class="text-lg font-semibold"></p>
+                                        <p id="ai-result-reason" class="text-gray-400 text-sm"></p>
+                                    </div>
+                                </div>
+                                <button id="downloadCsvButton" class="interactive-button bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg flex items-center gap-2 shadow-md">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                    Verileri İndir (.csv)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sağ Sütun: Orijinal Anlık Sensör Verileri -->
+                    <div class="lg:col-span-1 flex flex-col gap-6">
+                        <div class="panel p-4 sm:p-6 rounded-xl shadow-lg">
+                            <h2 class="text-xl font-semibold text-white mb-4">Anlık Sensör Verileri</h2>
+                            <div class="space-y-4">
+                                <div class="bg-gray-800/70 p-4 rounded-lg flex items-center gap-4 border-l-4 border-red-500">
+                                    <div class="bg-red-500/20 text-red-300 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></div>
+                                    <div><p class="text-sm text-gray-400">Yük (Kuvvet) (HX711)</p><p id="loadValue" class="text-2xl font-bold text-white">--- g</p></div>
+                                </div>
+                                <div class="bg-gray-800/70 p-4 rounded-lg flex items-center gap-4 border-l-4 border-red-500">
+                                    <div class="bg-red-500/20 text-red-300 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.6 3.3a10 10 0 1 0 5.7 5.7"/><path d="M12 12a1 1 0 0 0 1 1h.5a.5.5 0 0 1 0 1H12a2 2 0 1 1 0-4h4.5a.5.5 0 0 0 0-1H12a1 1 0 0 0 0 2z"/></svg></div>
+                                    <div><p class="text-sm text-gray-400">Basınç (BMP180)</p><p id="pressureValue" class="text-2xl font-bold text-white">--- hPa</p></div>
+                                </div>
+                                <div class="bg-gray-800/70 p-4 rounded-lg flex items-center gap-4 border-l-4 border-gray-500">
+                                    <div class="bg-gray-500/20 text-gray-300 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg></div>
+                                    <div><p class="text-sm text-gray-400">Sıcaklık (DS18B20/BMP180)</p><p id="temperatureValue" class="text-2xl font-bold text-white">-- °C</p></div>
+                                </div>
+                                <div class="bg-gray-800/70 p-4 rounded-lg flex items-center gap-4 border-l-4 border-gray-500">
+                                    <div class="bg-gray-500/20 text-gray-300 p-3 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg></div>
+                                    <div><p class="text-sm text-gray-400">Hava Hızı (Anemometre)</p><p id="speedValue" class="text-2xl font-bold text-white">--- m/s</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: Entegre Deneyap Kamera & Sis Modülü Görsel Analizi -->
+            <section id="camera-smoke">
+                <div class="panel p-6 sm:p-8 rounded-xl space-y-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-white">Deneyap Kamera &amp; Sis Modülü Görsel Akış Analizi</h2>
+                            <p class="text-sm text-gray-400 mt-1">Sis modülü çalıştığında duman izini firar kenarı arkasındaki ROI bölgesinden analiz eder; kör insan etiketi ile <strong class="text-white">k = 3</strong> k-NN model uyumunu hesaplar.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="camSourceSelect" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white">
+                                <option value="synthetic" selected>Sentetik Sis Tüneli (Önizleme)</option>
+                                <option value="webcam">Cihaz Kamerası (Webcam)</option>
+                                <option value="video">Video Klibi Yükle</option>
+                                <option value="deneyap_url">Deneyap Kamera URL</option>
+                            </select>
+                            <select id="wingProfileSelect" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white">
+                                <option value="N1">N1 Düz Levha</option>
+                                <option value="N2">N2 Simetrik</option>
+                                <option value="N3" selected>N3 Kamburlu (L/D 6.32)</option>
+                            </select>
+                            <select id="aoaSelect" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs text-white">
+                                <option value="0">0°</option>
+                                <option value="5" selected>5°</option>
+                                <option value="10">10°</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="cam-video-box" class="hidden bg-gray-900/80 p-3 rounded-lg border border-gray-700">
+                        <input id="camVideoFile" type="file" accept="video/*" class="text-xs text-gray-300" />
+                    </div>
+                    <div id="cam-url-box" class="hidden bg-gray-900/80 p-3 rounded-lg border border-gray-700 flex flex-wrap items-center gap-2">
+                        <input id="camUrlInput" type="url" placeholder="Deneyap Kamera /capture adresi (HTTPS veya yerel ağda GitHub Pages)" class="flex-1 min-w-[220px] bg-gray-950 border border-gray-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                        <button id="camUrlFetchBtn" class="interactive-button bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-1.5 px-4 rounded-lg">Kare Al</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-7 space-y-3">
+                            <div class="relative rounded-lg overflow-hidden bg-black border border-gray-700 aspect-video">
+                                <video id="camVideo" class="hidden" playsinline muted autoplay></video>
+                                <canvas id="camCanvas" width="640" height="360" class="w-full h-full object-contain block"></canvas>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                                <div class="bg-gray-800/70 p-2.5 rounded-lg border border-gray-700">
+                                    <span class="text-gray-400">ROI Parlaklık / σ</span>
+                                    <div id="roiLumVal" class="text-base font-bold text-white mt-0.5">0.0 / 0.0</div>
+                                </div>
+                                <div class="bg-gray-800/70 p-2.5 rounded-lg border border-gray-700">
+                                    <span class="text-gray-400">Sis Görünürlük</span>
+                                    <div id="roiVisVal" class="text-base font-bold text-sky-300 mt-0.5">0%</div>
+                                </div>
+                                <div class="bg-gray-800/70 p-2.5 rounded-lg border border-gray-700">
+                                    <span class="text-gray-400">İz Genişliği</span>
+                                    <div id="roiWakeVal" class="text-base font-bold text-red-400 mt-0.5">0 px / 0.0 mm</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-gray-900/60 p-4 rounded-xl border border-gray-700 flex flex-col justify-between space-y-4">
+                            <div class="space-y-3">
+                                <h3 class="text-base font-bold text-white">Kör Etiketleme &amp; k = 3 Uyum Ölçümü</h3>
+                                <p class="text-xs text-gray-400">En az 3 adet <strong>G</strong> ve 3 adet <strong>Y</strong> karesi etiketlendiğinde yazılım otomatik <code>k = 3</code> önerisi verir ve <code>Uyum (%) = 100·E/(E+H)</code> hesaplanır.</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button data-obs="G" class="obs-btn interactive-button bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold py-2.5 rounded-lg">G: İz Var</button>
+                                    <button data-obs="Y" class="obs-btn interactive-button bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-2.5 rounded-lg">Y: İz Yok</button>
+                                    <button data-obs="K" class="obs-btn interactive-button bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold py-2.5 rounded-lg">K: Kararsız</button>
+                                </div>
+                                <div id="obsSummaryBox" class="bg-black/60 border border-gray-700 rounded-lg p-3 text-xs text-gray-300 space-y-1">
+                                    <div>Havuz: <strong class="text-white">G: 0 | Y: 0</strong></div>
+                                    <div>Uyum Oranı: <strong class="text-emerald-400">— (0 kare)</strong></div>
+                                </div>
+                            </div>
+                            <button id="downloadObsCsvBtn" class="interactive-button w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded-lg">
+                                gozlem_esle.py Uyumlu Gözlem .CSV İndir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Aerodynamics Info (Orijinal 4 Kart) -->
+            <section id="aerodynamics">
+                <div class="panel p-6 sm:p-8 rounded-xl">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mb-6 text-center">Aerodinamiğin Temel Kuvvetleri</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-gray-800/70 p-6 rounded-lg text-center border-t-4 border-red-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-red-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 22V7l-5-4-5 4v15h10Z"/><path d="M12 12H2l10-10 10 10h-10Z"/></svg>
+                            <h3 class="text-xl font-semibold mb-2 text-white">Kaldırma Kuvveti (Lift)</h3>
+                            <p class="text-gray-400">Bir cismin alt ve üst yüzeyleri arasındaki basınç farkından doğan ve cismi yukarı doğru iten kuvvettir.</p>
+                        </div>
+                        <div class="bg-gray-800/70 p-6 rounded-lg text-center border-t-4 border-red-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-red-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+                            <h3 class="text-xl font-semibold mb-2 text-white">Sürükleme Kuvveti (Drag)</h3>
+                            <p class="text-gray-400">Hava gibi bir akışkanın, içindeki bir cismin hareketine karşı gösterdiği dirençtir. Hareketi yavaşlatır.</p>
+                        </div>
+                        <div class="bg-gray-800/70 p-6 rounded-lg text-center border-t-4 border-red-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-red-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12H3"/><path d="M15 6v12l6-6-6-6Z"/></svg>
+                            <h3 class="text-xl font-semibold mb-2 text-white">İtki Kuvveti (Thrust)</h3>
+                            <p class="text-gray-400">Bir cismi ileri doğru hareket ettiren kuvvettir. Uçaklarda motorlar tarafından üretilir ve sürükleme kuvvetini yener.</p>
+                        </div>
+                        <div class="bg-gray-800/70 p-6 rounded-lg text-center border-t-4 border-red-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 text-red-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V8"/><path d="M5 15H3.26a1 1 0 0 0-1 1.26l1.21 4.24a1 1 0 0 0 .97.7h15.12a1 1 0 0 0 .97-.7l1.21-4.24a1 1 0 0 0-1-1.26H19"/><path d="M12 8a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v1h12V8a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2Z"/></svg>
+                            <h3 class="text-xl font-semibold mb-2 text-white">Ağırlık (Weight)</h3>
+                            <p class="text-gray-400">Yerçekiminin cisme uyguladığı kuvvettir. Her zaman gezegenin merkezine doğrudur ve kaldırma kuvveti tarafından dengelenir.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Terminal (Orijinal Yeşil-Siyah Terminal) -->
+            <section id="terminal">
+                <div class="panel p-6 sm:p-8 rounded-xl">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mb-6 text-center">Canlı Veri Terminali</h2>
+                    <div id="terminal-output" class="terminal">
+                        <div class="terminal-line">Terminal bekliyor... Deneyi başlatın veya Firebase'e bağlanın.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: About (Orijinal Proje Hakkında + Yeni Entegrasyon Etiketleri) -->
+            <section id="about">
+                <div class="panel p-6 sm:p-8 rounded-xl text-center">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Proje: AeroTunnel</h2>
+                    <p class="text-lg text-gray-300 max-w-3xl mx-auto mb-6">
+                        Bu proje, <strong>STARS OF FUTURE</strong> takımı tarafından geliştirilen düşük maliyetli, taşınabilir ve akıllı rüzgar tüneli platformudur. Yeni sürümde mevcut <strong>Deneyap Kart</strong> altyapısı korunarak <strong>Deneyap Kamera</strong> sis-iz analizi ve <strong>Firebase Firestore</strong> bulut veri akışı entegre edilmiştir.
+                    </p>
+                    <h3 class="text-xl font-semibold text-white mb-4">Kullanılan Teknolojiler</h3>
+                    <div class="flex flex-wrap justify-center items-center gap-4">
+                        <span class="bg-red-700 text-white px-4 py-2 rounded-full font-semibold">Deneyap Kart &amp; PlatformIO</span>
+                        <span class="bg-sky-700 text-white px-4 py-2 rounded-full font-semibold">Deneyap Kamera &amp; Sis Modülü</span>
+                        <span class="bg-amber-700 text-white px-4 py-2 rounded-full font-semibold">Firebase Firestore</span>
+                        <span class="bg-gray-700 text-white px-4 py-2 rounded-full font-semibold">HX711 &amp; BMP180</span>
+                        <span class="bg-gray-700 text-white px-4 py-2 rounded-full font-semibold">Chart.js</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Floating Audio Control Button (Orijinal Sağ Alt Kırmızı Düğme) -->
+    <div id="music-control" class="fixed bottom-6 right-6 z-50">
+        <button id="musicButton" title="Ses Efektlerini Aç/Kapa" class="w-14 h-14 bg-red-700/85 hover:bg-red-600 rounded-full flex items-center justify-center text-white shadow-lg transition-transform hover:scale-110">
+            <svg id="icon-unmuted" class="hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="icon-muted" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" x2="17" y1="9" y2="15"/><line x1="17" x2="23" y1="9" y2="15"/></svg>
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const state = {
+                running: false,
+                fogOn: false,
+                soundOn: false,
+                simTimer: null,
+                fbTimer: null,
+                fbConnected: false,
+                fbProjectId: '',
+                fbApiKey: '',
+                speed: 0,
+                loadG: 0,
+                pressureHpa: 1013.2,
+                tempC: 24.0,
+                profile: 'N3',
+                aoa: 5,
+                dataHistory: [],
+                camSource: 'synthetic',
+                camStream: null,
+                smokePhase: 0,
+                roi: { mean: 0, std: 0, vis: 0, wakePx: 0, wakeMm: 0 },
+                observations: []
+            };
+
+            function toast(msg, isErr) {
+                const box = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = `pointer-events-auto px-4 py-2.5 rounded-lg border text-xs font-semibold shadow-xl ${isErr ? 'bg-red-900/95 border-red-500 text-red-100' : 'bg-gray-900/95 border-sky-500 text-gray-100'}`;
+                el.textContent = msg;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 3200);
+            }
+
+            let synth = null;
+            function playBeep(note) {
+                if (!state.soundOn || typeof Tone === 'undefined') return;
+                try {
+                    if (!synth) synth = new Tone.Synth({ oscillator: { type: 'triangle' }, volume: -16 }).toDestination();
+                    synth.triggerAttackRelease(note || 'C5', '16n');
+                } catch (e) { /* sessiz */ }
+            }
+
+            // Chart.js (Orijinal Gerçek Zamanlı Veri Akışı)
+            const ctx = document.getElementById('realTimeChart').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        { label: 'Yük (g)', data: [], borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', yAxisID: 'y', tension: 0.35 },
+                        { label: 'Hava Hızı (m/s)', data: [], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.12)', yAxisID: 'y1', tension: 0.35 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: { legend: { labels: { color: '#e5e7eb' } } },
+                    scales: {
+                        x: { ticks: { color: '#9ca3af', maxTicksLimit: 8 }, grid: { color: 'rgba(255,255,255,0.08)' } },
+                        y: { position: 'left', ticks: { color: '#ef4444' }, grid: { color: 'rgba(255,255,255,0.08)' } },
+                        y1: { position: 'right', min: 0, max: 10, ticks: { color: '#38bdf8' }, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+
+            function logTerminal(text) {
+                const term = document.getElementById('terminal-output');
+                const div = document.createElement('div');
+                div.className = 'terminal-line';
+                div.textContent = text;
+                term.appendChild(div);
+                while (term.children.length > 50) term.removeChild(term.firstChild);
+                term.scrollTop = term.scrollHeight;
+            }
+
+            function renderAirflow() {
+                const container = document.getElementById('airflow-container');
+                container.innerHTML = '';
+                if (!state.running && state.speed < 0.2) return;
+                for (let i = 0; i < 24; i++) {
+                    const p = document.createElement('div');
+                    p.className = (state.fogOn && i % 2 === 0) ? 'smoke-particle' : 'air-particle';
+                    p.style.top = (16 + ((i * 19) % 156)) + 'px';
+                    p.style.animationDuration = (1.1 + (i % 4) * 0.25) + 's';
+                    p.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
+                    container.appendChild(p);
+                }
+            }
+
+            function applyDataPoint(loadG, pressureHpa, tempC, speedMps, srcTag) {
+                state.loadG = loadG;
+                state.pressureHpa = pressureHpa;
+                state.tempC = tempC;
+                state.speed = speedMps;
+
+                document.getElementById('loadValue').textContent = loadG.toFixed(2) + ' g';
+                document.getElementById('pressureValue').textContent = pressureHpa.toFixed(1) + ' hPa';
+                document.getElementById('temperatureValue').textContent = tempC.toFixed(1) + ' °C';
+                document.getElementById('speedValue').textContent = speedMps.toFixed(2) + ' m/s';
+
+                const ts = new Date().toLocaleTimeString('tr-TR', { hour12: false });
+                state.dataHistory.push({ ts, srcTag, loadG, pressureHpa, tempC, speedMps, fog: state.fogOn ? 1 : 0 });
+                if (state.dataHistory.length > 200) state.dataHistory.shift();
+
+                chart.data.labels.push(ts);
+                chart.data.datasets[0].data.push(Number(loadG.toFixed(2)));
+                chart.data.datasets[1].data.push(Number(speedMps.toFixed(2)));
+                if (chart.data.labels.length > 25) {
+                    chart.data.labels.shift();
+                    chart.data.datasets.forEach((d) => d.data.shift());
+                }
+                chart.update();
+
+                logTerminal(`[${srcTag}] t=${ts} | Yük=${loadG.toFixed(2)}g | Basınç=${pressureHpa.toFixed(1)}hPa | T=${tempC.toFixed(1)}°C | V=${speedMps.toFixed(2)}m/s | Sis=${state.fogOn ? 'ACIK' : 'KAPALI'}`);
+            }
+
+            function runAiSummary() {
+                const panel = document.getElementById('ai-analysis-panel');
+                const txt = document.getElementById('ai-result-text');
+                const reason = document.getElementById('ai-result-reason');
+                const icon = document.getElementById('ai-icon-container');
+                panel.classList.remove('hidden');
+
+                const avgLoad = state.dataHistory.length
+                    ? state.dataHistory.reduce((a, b) => a + b.loadG, 0) / state.dataHistory.length
+                    : state.loadG;
+                if (avgLoad < 1.2) {
+                    icon.innerHTML = '<div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">✓</div>';
+                    txt.className = 'text-lg font-semibold text-emerald-400';
+                    txt.textContent = 'Aerodinamik Olarak Verimli';
+                    reason.textContent = `Ortalama ${avgLoad.toFixed(2)} g sürüklenme yükü ve ${state.roi.wakeMm.toFixed(1)} mm sis izi ile düşük direnç tespit edildi.`;
+                } else {
+                    icon.innerHTML = '<div class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">!</div>';
+                    txt.className = 'text-lg font-semibold text-amber-400';
+                    txt.textContent = 'Daha Fazla Geliştirme Gerekli';
+                    reason.textContent = `Ortalama ${avgLoad.toFixed(2)} g sürüklenme tespit edildi. Hücum açısı veya profil geometrisini iyileştirin.`;
+                }
+            }
+
+            // Firebase Cloud Firestore REST okuma & yazma
+            function parseFsVal(v) {
+                if (!v) return null;
+                if ('doubleValue' in v) return Number(v.doubleValue);
+                if ('integerValue' in v) return Number(v.integerValue);
+                if ('booleanValue' in v) return Boolean(v.booleanValue);
+                if ('stringValue' in v) return String(v.stringValue);
+                return null;
+            }
+
+            async function pollFirestore() {
+                if (!state.fbConnected) return;
+                const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(state.fbProjectId)}/databases/(default)/documents/aeoro_wind_sessions/live?key=${encodeURIComponent(state.fbApiKey)}`;
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const json = await res.json();
+                    if (json && json.fields) {
+                        const f = json.fields;
+                        const forceN = parseFsVal(f.force_N) || 0;
+                        const loadG = parseFsVal(f.load_g) !== null ? parseFsVal(f.load_g) : (forceN / 9.80665) * 1000;
+                        const pPa = parseFsVal(f.pressure_Pa) || 101325;
+                        const tC = parseFsVal(f.temp_C) || 24.0;
+                        const spd = parseFsVal(f.speed_mps) || 0;
+                        if (typeof parseFsVal(f.fog_operator_on) === 'boolean') state.fogOn = parseFsVal(f.fog_operator_on);
+                        applyDataPoint(loadG, pPa / 100, tC, spd, 'FIREBASE');
+                        renderAirflow();
+                    }
+                } catch (err) {
+                    logTerminal('[FIREBASE] Okuma hatası: ' + err.message);
+                }
+            }
+
+            async function pushControlToFirebase() {
+                if (!state.fbConnected) return;
+                const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(state.fbProjectId)}/databases/(default)/documents/aeoro_wind_control/active?key=${encodeURIComponent(state.fbApiKey)}`;
+                try {
+                    await fetch(url, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            fields: {
+                                running: { booleanValue: state.running },
+                                fog_cmd: { booleanValue: state.fogOn },
+                                wing_profile: { stringValue: state.profile },
+                                aoa_deg: { integerValue: String(state.aoa) }
+                            }
+                        })
+                    });
+                } catch (err) {
+                    logTerminal('[FIREBASE] Komut yazma hatası: ' + err.message);
+                }
+            }
+
+            // Kamera & Sis Canvas Döngüsü
+            const camCanvas = document.getElementById('camCanvas');
+            const camCtx = camCanvas.getContext('2d', { willReadFrequently: true });
+            const camVideo = document.getElementById('camVideo');
+
+            function drawSyntheticCamera() {
+                const w = camCanvas.width, h = camCanvas.height;
+                state.smokePhase += 0.05 + state.speed * 0.02;
+                camCtx.fillStyle = '#060913';
+                camCtx.fillRect(0, 0, w, h);
+
+                camCtx.save();
+                camCtx.translate(210, 180);
+                camCtx.rotate((-state.aoa * Math.PI) / 180);
+                camCtx.fillStyle = '#dc2626';
+                camCtx.strokeStyle = '#fecaca';
+                camCtx.lineWidth = 2;
+                camCtx.beginPath();
+                if (state.profile === 'N1') camCtx.rect(-55, -5, 110, 10);
+                else if (state.profile === 'N2') { camCtx.moveTo(-55, 0); camCtx.quadraticCurveTo(-15, -16, 55, 0); camCtx.quadraticCurveTo(-15, 16, -55, 0); }
+                else { camCtx.moveTo(-55, 5); camCtx.quadraticCurveTo(-12, -24, 55, 3); camCtx.quadraticCurveTo(0, 12, -55, 5); }
+                camCtx.fill(); camCtx.stroke();
+                camCtx.restore();
+
+                if (state.fogOn) {
+                    const spread = 16 + state.aoa * 3.8 + (state.profile === 'N1' ? 14 : 7);
+                    for (let i = 0; i < 9; i++) {
+                        const baseY = 70 + i * 28;
+                        camCtx.beginPath();
+                        for (let x = 10; x < w; x += 8) {
+                            let dy = 0;
+                            if (x >= 270) dy = Math.exp(-Math.pow((baseY - 180) / (spread * 1.4), 2)) * Math.sin(x * 0.06 - state.smokePhase + i) * (spread * 0.35);
+                            if (x === 10) camCtx.moveTo(x, baseY + dy);
+                            else camCtx.lineTo(x, baseY + dy);
+                        }
+                        camCtx.strokeStyle = 'rgba(226, 232, 240, 0.52)';
+                        camCtx.lineWidth = Math.abs(baseY - 180) < spread ? 4.2 : 2;
+                        camCtx.stroke();
+                    }
+                    const g = camCtx.createRadialGradient(390, 180, 10, 410, 180, spread * 1.7);
+                    g.addColorStop(0, 'rgba(241, 245, 249, 0.5)');
+                    g.addColorStop(1, 'rgba(241, 245, 249, 0)');
+                    camCtx.fillStyle = g;
+                    camCtx.fillRect(280, 180 - spread * 1.7, 280, spread * 3.4);
+                }
+            }
+
+            function analyzeRoi() {
+                const rx = 310, ry = 80, rw = 250, rh = 200;
+                const d = camCtx.getImageData(rx, ry, rw, rh).data;
+                let sum = 0, sumSq = 0, activeRows = 0;
+                const rows = new Float32Array(rh);
+                for (let y = 0; y < rh; y++) {
+                    let rs = 0;
+                    for (let x = 0; x < rw; x++) {
+                        const i = (y * rw + x) * 4;
+                        const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                        sum += l; sumSq += l * l; rs += l;
+                    }
+                    rows[y] = rs / rw;
+                }
+                const mean = sum / (rw * rh);
+                const std = Math.sqrt(Math.max(0, sumSq / (rw * rh) - mean * mean));
+                const thr = mean + Math.max(8, std * 0.65);
+                for (let y = 0; y < rh; y++) if (rows[y] > thr && rows[y] > 28) activeRows++;
+                const vis = Math.min(100, Math.max(0, Math.round(std * 1.8 + (mean > 22 ? (mean - 18) * 1.1 : 0))));
+                state.roi = { mean, std, vis, wakePx: activeRows, wakeMm: activeRows / 4.0 };
+
+                camCtx.strokeStyle = state.fogOn ? '#38bdf8' : '#9ca3af';
+                camCtx.lineWidth = 2;
+                camCtx.setLineDash([6, 4]);
+                camCtx.strokeRect(rx, ry, rw, rh);
+                camCtx.setLineDash([]);
+
+                document.getElementById('roiLumVal').textContent = `${mean.toFixed(1)} / ${std.toFixed(1)}`;
+                document.getElementById('roiVisVal').textContent = vis + '%';
+                document.getElementById('roiWakeVal').textContent = `${activeRows} px / ${(activeRows / 4).toFixed(1)} mm`;
+            }
+
+            function cameraLoop() {
+                if (state.camSource === 'synthetic') {
+                    drawSyntheticCamera();
+                    analyzeRoi();
+                } else if ((state.camSource === 'webcam' || state.camSource === 'video') && camVideo.readyState >= 2) {
+                    camCtx.drawImage(camVideo, 0, 0, camCanvas.width, camCanvas.height);
+                    analyzeRoi();
+                }
+                requestAnimationFrame(cameraLoop);
+            }
+
+            function predictKnn3(feat) {
+                const gPool = state.observations.filter((o) => o.human === 'G');
+                const yPool = state.observations.filter((o) => o.human === 'Y');
+                if (gPool.length < 3 || yPool.length < 3) return 'B';
+                const all = gPool.concat(yPool).map((o) => {
+                    const a = (o.feat[0] - feat[0]) / 255, b = (o.feat[1] - feat[1]) / 100, c = (o.feat[2] - feat[2]) / 100;
+                    return { label: o.human, dist: Math.sqrt(a * a + b * b + c * c) };
+                }).sort((x, y) => x.dist - y.dist).slice(0, 3);
+                return all.filter((x) => x.label === 'G').length >= 2 ? 'G' : 'Y';
+            }
+
+            function addObservation(human) {
+                const feat = [state.roi.mean, state.roi.std, state.roi.vis];
+                const model = predictKnn3(feat);
+                const agreement = ((human === 'G' || human === 'Y') && (model === 'G' || model === 'Y')) ? (human === model ? 'E' : 'H') : '—';
+                state.observations.push({
+                    utc: new Date().toISOString(),
+                    time: new Date().toLocaleTimeString('tr-TR', { hour12: false }),
+                    profile: state.profile,
+                    aoa: state.aoa,
+                    fog: state.fogOn ? 'ACIK' : 'KAPALI',
+                    wakePx: state.roi.wakePx,
+                    wakeMm: Number(state.roi.wakeMm.toFixed(2)),
+                    feat, human, model, agreement
+                });
+                const gC = state.observations.filter((o) => o.human === 'G').length;
+                const yC = state.observations.filter((o) => o.human === 'Y').length;
+                const eC = state.observations.filter((o) => o.agreement === 'E').length;
+                const hC = state.observations.filter((o) => o.agreement === 'H').length;
+                const comp = eC + hC;
+                const pctText = comp > 0 ? `%${((100 * eC) / comp).toFixed(1)} (${eC}/${comp})` : `— (${state.observations.length} kare)`;
+                document.getElementById('obsSummaryBox').innerHTML =
+                    `<div>Havuz: <strong class="text-white">G: ${gC} | Y: ${yC}</strong></div>` +
+                    `<div>Uyum Oranı: <strong class="text-emerald-400">${pctText}</strong> | Son: <strong>${human} / k=3:${model} (${agreement})</strong></div>`;
+                playBeep('A5');
+            }
+
+            function downloadCsv(name, content) {
+                const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+                URL.revokeObjectURL(url);
+            }
+
+            // Olay Dinleyicileri
+            document.getElementById('startButton').addEventListener('click', () => {
+                state.running = true;
+                document.getElementById('startButton').disabled = true;
+                document.getElementById('stopButton').disabled = false;
+                document.getElementById('status-indicator').className = 'w-4 h-4 rounded-full bg-green-500 blinking-dot';
+                document.getElementById('status-text').textContent = 'Deney Durumu: Aktif';
+                if (state.simTimer) clearInterval(state.simTimer);
+                state.simTimer = setInterval(() => {
+                    const spd = Math.min(5.0, state.speed + 0.65) + (Math.random() - 0.5) * 0.12;
+                    const loadG = Math.max(0.05, 0.032 * spd * spd + (Math.random() - 0.5) * 0.06);
+                    applyDataPoint(loadG, 1013.2 - spd * 0.05, 24.1 + (Math.random() - 0.5) * 0.1, spd, 'SIM');
+                }, 700);
+                renderAirflow();
+                pushControlToFirebase();
+                playBeep('C5');
+            });
+
+            document.getElementById('stopButton').addEventListener('click', () => {
+                state.running = false;
+                document.getElementById('startButton').disabled = false;
+                document.getElementById('stopButton').disabled = true;
+                document.getElementById('status-indicator').className = 'w-4 h-4 rounded-full bg-gray-500';
+                document.getElementById('status-text').textContent = 'Deney Durumu: Pasif';
+                if (state.simTimer) { clearInterval(state.simTimer); state.simTimer = null; }
+                state.speed = 0;
+                renderAirflow();
+                runAiSummary();
+                pushControlToFirebase();
+                playBeep('G3');
+            });
+
+            document.getElementById('fogButton').addEventListener('click', () => {
+                state.fogOn = !state.fogOn;
+                document.getElementById('fogButton').textContent = state.fogOn ? 'Sis Modülü: AÇIK (D4)' : 'Sis Modülü: Kapalı';
+                document.getElementById('tunnel-fog-badge').textContent = state.fogOn ? 'Sis Rölesi (D4): AKTİF' : 'Sis Rölesi (D4): Pasif';
+                renderAirflow();
+                pushControlToFirebase();
+                toast(state.fogOn ? 'Sis modülü etkinleştirildi — kamera iz analizi aktif.' : 'Sis modülü kapatıldı.');
+                playBeep('E5');
+            });
+
+            document.getElementById('downloadCsvButton').addEventListener('click', () => {
+                const hdr = 'zaman;kaynak;yuk_g;basinc_hPa;sicaklik_C;hiz_mps;sis\n';
+                const rows = state.dataHistory.map((r) => `${r.ts};${r.srcTag};${r.loadG.toFixed(2)};${r.pressureHpa.toFixed(1)};${r.tempC.toFixed(1)};${r.speedMps.toFixed(2)};${r.fog}`).join('\n');
+                downloadCsv('aerotunnel_veriler.csv', hdr + rows);
+            });
+
+            document.getElementById('downloadObsCsvBtn').addEventListener('click', () => {
+                if (!state.observations.length) { toast('Önce G, Y veya K ile en az bir kare etiketleyin.', true); return; }
+                const hdr = 'oturum;video_saniye;zaman_utc;klip_zaman;fan_ayari;kamera_mesafe_cm;kanat_profili;hucum_acisi;sis_operator_beyani;iz_genisligi_px;iz_genisligi_mm;insan_etiketi;model_onerisi;uyum\n';
+                const rows = state.observations.map((o, idx) => `aerotunnel;${idx};${o.utc};${o.time};50;65;${o.profile};${o.aoa};${o.fog};${o.wakePx};${o.wakeMm};${o.human};${o.model};${o.agreement}`).join('\n');
+                downloadCsv('aeoro_wind_gozlem_k3.csv', hdr + rows);
+            });
+
+            document.querySelectorAll('.obs-btn').forEach((b) => b.addEventListener('click', () => addObservation(b.getAttribute('data-obs'))));
+            document.getElementById('wingProfileSelect').addEventListener('change', (e) => { state.profile = e.target.value; });
+            document.getElementById('aoaSelect').addEventListener('change', (e) => { state.aoa = Number(e.target.value); });
+
+            document.getElementById('camSourceSelect').addEventListener('change', async (e) => {
+                state.camSource = e.target.value;
+                document.getElementById('cam-video-box').classList.toggle('hidden', state.camSource !== 'video');
+                document.getElementById('cam-url-box').classList.toggle('hidden', state.camSource !== 'deneyap_url');
+                if (state.camStream) { state.camStream.getTracks().forEach((t) => t.stop()); state.camStream = null; }
+                if (state.camSource === 'webcam') {
+                    try {
+                        state.camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                        camVideo.srcObject = state.camStream;
+                        await camVideo.play();
+                    } catch (err) {
+                        toast('Kameraya erişilemedi; sentetik sis tüneline dönüldü.', true);
+                        state.camSource = 'synthetic'; e.target.value = 'synthetic';
+                    }
+                }
+            });
+
+            document.getElementById('camVideoFile').addEventListener('change', (e) => {
+                const f = e.target.files && e.target.files[0];
+                if (!f) return;
+                camVideo.src = URL.createObjectURL(f); camVideo.loop = true; camVideo.play();
+            });
+
+            document.getElementById('camUrlFetchBtn').addEventListener('click', () => {
+                const url = document.getElementById('camUrlInput').value.trim();
+                if (!url || !url.startsWith('https://')) {
+                    toast('Önizlemede yalnızca HTTPS kamera adresi yüklenebilir; yerel Deneyap Kamera IP adresi GitHub Pages üzerinden yerel ağda çalışır.');
+                    return;
+                }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => { camCtx.drawImage(img, 0, 0, camCanvas.width, camCanvas.height); analyzeRoi(); toast('Deneyap Kamera karesi alındı.'); };
+                img.onerror = () => toast('Kamera karesi alınamadı.', true);
+                img.src = url;
+            });
+
+            document.getElementById('btn-fb-connect').addEventListener('click', () => {
+                const pid = document.getElementById('fb-project-id').value.trim();
+                const key = document.getElementById('fb-api-key').value.trim();
+                if (!pid || !key) { toast('Lütfen Firebase Project ID ve Web API Key girin.', true); return; }
+                state.fbProjectId = pid; state.fbApiKey = key; state.fbConnected = true;
+                try { localStorage.setItem('aerotunnel_fb', JSON.stringify({ pid, key })); } catch (e) { /* sessiz */ }
+                document.getElementById('btn-fb-connect').disabled = true;
+                document.getElementById('btn-fb-disconnect').disabled = false;
+                document.getElementById('fb-dot').className = 'w-3 h-3 rounded-full bg-emerald-400 blinking-dot shrink-0';
+                document.getElementById('fb-status-text').textContent = `Firebase Firestore bağlı: ${pid} (aeoro_wind_sessions/live)`;
+                if (state.fbTimer) clearInterval(state.fbTimer);
+                pollFirestore();
+                state.fbTimer = setInterval(pollFirestore, 1500);
+                toast('Firebase Firestore canlı veri dinleme başlatıldı.');
+            });
+
+            document.getElementById('btn-fb-disconnect').addEventListener('click', () => {
+                state.fbConnected = false;
+                if (state.fbTimer) { clearInterval(state.fbTimer); state.fbTimer = null; }
+                document.getElementById('btn-fb-connect').disabled = false;
+                document.getElementById('btn-fb-disconnect').disabled = true;
+                document.getElementById('fb-dot').className = 'w-3 h-3 rounded-full bg-amber-400 blinking-dot shrink-0';
+                document.getElementById('fb-status-text').textContent = 'Firebase bağlantısı kesildi.';
+            });
+
+            document.getElementById('btn-usb-serial').addEventListener('click', async () => {
+                if (!('serial' in navigator)) { toast('Web Serial API için Chrome veya Edge masaüstü kullanın.'); return; }
+                try {
+                    const port = await navigator.serial.requestPort();
+                    await port.open({ baudRate: 115200 });
+                    toast('USB Deneyap Kart bağlandı (115200 baud).');
+                    const dec = new TextDecoderStream();
+                    port.readable.pipeTo(dec.writable);
+                    const reader = dec.readable.getReader();
+                    let buf = '';
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+                        buf += value;
+                        const lines = buf.split('\n');
+                        buf = lines.pop() || '';
+                        lines.forEach((ln) => {
+                            const t = ln.trim();
+                            if (t.startsWith('{') && t.endsWith('}')) {
+                                try {
+                                    const d = JSON.parse(t);
+                                    const g = d.load_g !== undefined ? Number(d.load_g) : ((Number(d.force_N) || 0) / 9.80665) * 1000;
+                                    applyDataPoint(g, (Number(d.pressure_Pa) || 101325) / 100, Number(d.temp_C) || 24, Number(d.speed_mps) || 0, 'USB');
+                                } catch (e) { /* atla */ }
+                            }
+                        });
+                    }
+                } catch (err) { toast('USB bağlantı iptal edildi.'); }
+            });
+
+            document.getElementById('musicButton').addEventListener('click', async () => {
+                state.soundOn = !state.soundOn;
+                if (state.soundOn && typeof Tone !== 'undefined') { try { await Tone.start(); } catch (e) { /* sessiz */ } }
+                document.getElementById('icon-unmuted').classList.toggle('hidden', !state.soundOn);
+                document.getElementById('icon-muted').classList.toggle('hidden', state.soundOn);
+                playBeep('C5');
+            });
+
+            // Kayıtlı Firebase bilgilerini yükle
+            try {
+                const saved = JSON.parse(localStorage.getItem('aerotunnel_fb') || 'null');
+                if (saved && saved.pid) {
+                    document.getElementById('fb-project-id').value = saved.pid;
+                    document.getElementById('fb-api-key').value = saved.key || '';
+                }
+            } catch (e) { /* sessiz */ }
+
+            cameraLoop();
+        })();
+    </script>
+</body>
+</html>

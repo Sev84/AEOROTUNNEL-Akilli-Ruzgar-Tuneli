@@ -140,6 +140,7 @@
                 <nav class="hidden md:flex items-center justify-center font-semibold text-sm text-gray-300">
                     <a href="#dashboard" class="nav-link active">Kontrol Paneli</a>
                     <a href="#camera-smoke" class="nav-link">Kamera &amp; Sis</a>
+                    <a href="#wokwi-circuit" class="nav-link">Wokwi Devresi</a>
                     <a href="#aerodynamics" class="nav-link">Aerodinamik Nedir?</a>
                     <a href="#terminal" class="nav-link">Veri Terminali</a>
                     <a href="#about" class="nav-link">Proje Hakkında</a>
@@ -341,6 +342,58 @@
                             <button id="downloadObsCsvBtn" class="interactive-button w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded-lg">
                                 gozlem_esle.py Uyumlu Gözlem .CSV İndir
                             </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2.5: Wokwi ESP32 Canlı Devre Entegrasyonu -->
+            <section id="wokwi-circuit">
+                <div class="panel p-6 sm:p-8 rounded-xl space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-white">Wokwi ESP32 Canlı Rüzgar Tüneli Devresi</h2>
+                            <p class="text-sm text-gray-400 mt-1">
+                                AEORO WIND Wokwi V01 devresi (ESP32, HX711, BMP180, SSD1306 OLED, WindPI kontrolü ve Sis Modülü) doğrudan bu sayfaya entegre edilmiştir.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btn-fb-test-write" class="interactive-button bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold py-2 px-3.5 rounded-lg">
+                                Firebase Test Verisi Gönder
+                            </button>
+                            <a href="https://wokwi.com/projects/482223761844327425" target="_blank" rel="noopener noreferrer" class="interactive-button bg-red-700 hover:bg-red-600 text-white text-xs font-bold py-2 px-3.5 rounded-lg">
+                                Wokwi'de Tam Ekran Aç ↗
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-gray-950 border border-gray-800 rounded-xl overflow-hidden shadow-inner">
+                            <iframe
+                                src="https://wokwi.com/projects/482223761844327425"
+                                title="AEORO WIND Wokwi ESP32 Devresi"
+                                class="w-full h-[460px] border-0"
+                                loading="lazy"
+                                allow="clipboard-read; clipboard-write"
+                            ></iframe>
+                        </div>
+                        <div class="bg-gray-900/75 border border-gray-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                            <div class="space-y-3">
+                                <h3 class="text-lg font-semibold text-white">Korunan Pin &amp; Donanım Eşleşmesi</h3>
+                                <ul class="text-xs text-gray-300 space-y-2 leading-relaxed">
+                                    <li><span class="text-amber-400 font-semibold">I2C (BMP180 + OLED):</span> SDA = GPIO 21, SCL = GPIO 22</li>
+                                    <li><span class="text-amber-400 font-semibold">HX711 Yük Hücresi:</span> DT = GPIO 32, SCK = GPIO 33</li>
+                                    <li><span class="text-amber-400 font-semibold">Fan PWM &amp; Arıza LED:</span> PWM = GPIO 18, Arıza = GPIO 19</li>
+                                    <li><span class="text-amber-400 font-semibold">Sis Modülü:</span> Anahtar = GPIO 23, Röle/MOSFET = GPIO 4</li>
+                                    <li><span class="text-amber-400 font-semibold">Kontrol Düğmeleri:</span> RUN = 25, STOP = 26, MODE = 27, FAULT = 13</li>
+                                    <li><span class="text-amber-400 font-semibold">Potansiyometreler:</span> Hedef = 34, Kayıp = 35, Manuel = 36</li>
+                                </ul>
+                            </div>
+                            <div class="bg-gray-950/90 border border-gray-800 rounded-lg p-3.5 text-xs text-gray-400 space-y-1.5">
+                                <div class="text-white font-semibold">Wokwi → Firebase Canlı Akış</div>
+                                <p>Test düğmesi, ayrı bir belgede örnek veri yazar ve geri okur.</p>
+                                <p>Paketteki <code class="text-amber-300">Wokwi_ESP32_Devre/</code> dosyalarını Wokwi projenize yüklediğinizde, ESP32 <code class="text-sky-300">Wokwi-GUEST</code> Wi-Fi üzerinden doğrudan <code class="text-emerald-300">aeoro-wind-2026</code> Firestore veritabanına canlı veri gönderir.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -585,7 +638,13 @@
                         renderAirflow();
                     }
                 } catch (err) {
-                    logTerminal('[FIREBASE] Okuma hatası: ' + err.message);
+                    if (String(err.message).includes('403')) {
+                        logTerminal('[FIREBASE] 403 Erişim Hatası: Firestore Database -> Rules sekmesine firestore.rules kuralını yapıştırıp Publish edin.');
+                    } else if (String(err.message).includes('404')) {
+                        logTerminal('[FIREBASE] Kurallar açık; aeoro_wind_sessions/live dokümanı bekleniyor (Wokwi veya Deneyap Kart yayınlayınca oluşur).');
+                    } else {
+                        logTerminal('[FIREBASE] Okuma hatası: ' + err.message);
+                    }
                 }
             }
 
@@ -855,6 +914,52 @@
                 state.fbTimer = setInterval(pollFirestore, 1500);
                 toast('Firebase Firestore canlı veri dinleme başlatıldı.');
             });
+
+            const btnFbTest = document.getElementById('btn-fb-test-write');
+            if (btnFbTest) {
+                btnFbTest.addEventListener('click', async () => {
+                    const pid = document.getElementById('fb-project-id').value.trim();
+                    const key = document.getElementById('fb-api-key').value.trim();
+                    if (!pid || !key) { toast('Firebase Project ID ve API Key gerekli.', true); return; }
+                    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(pid)}/databases/(default)/documents/aeoro_wind_sessions/web_wokwi_test?key=${encodeURIComponent(key)}`;
+                    try {
+                        btnFbTest.disabled = true;
+                        const res = await fetch(url, {
+                            method: 'PATCH',
+                            signal: AbortSignal.timeout(15000),
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                fields: {
+                                    force_N: { doubleValue: 0.42 },
+                                    load_g: { doubleValue: 42.8 },
+                                    pressure_Pa: { doubleValue: 101320 },
+                                    temp_C: { doubleValue: 24.4 },
+                                    speed_mps: { doubleValue: 5.02 },
+                                    fog_operator_on: { booleanValue: false },
+                                    kind: { stringValue: 'SIMULATION' },
+                                    t_utc: { timestampValue: new Date().toISOString() },
+                                    source: { stringValue: 'WEB_WOKWI_TEST' }
+                                }
+                            })
+                        });
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        const read = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+                        if (!read.ok) throw new Error('Okuma HTTP ' + read.status);
+                        const result = await read.json();
+                        if (result.fields?.source?.stringValue !== 'WEB_WOKWI_TEST' ||
+                            result.fields?.speed_mps?.doubleValue !== 5.02) {
+                            throw new Error('Test kaydı beklenen örnek değerlerle eşleşmedi.');
+                        }
+                        logTerminal('[FIREBASE] Simülasyon test kaydı yazıldı ve doğrulandı (web_wokwi_test, 5.02 m/s).');
+                        toast('Firebase test verisi yazıldı ve geri okundu.');
+                    } catch (err) {
+                        logTerminal('[FIREBASE] Test hatası: ' + err.message);
+                        toast('Firebase testi tamamlanamadı: ' + err.message, true);
+                    } finally {
+                        btnFbTest.disabled = false;
+                    }
+                });
+            }
 
             document.getElementById('btn-fb-disconnect').addEventListener('click', () => {
                 state.fbConnected = false;

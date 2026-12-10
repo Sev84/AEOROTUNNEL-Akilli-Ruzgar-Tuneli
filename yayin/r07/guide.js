@@ -15,4 +15,17 @@ const db='https://firestore.googleapis.com/v1/projects/aeoro-wind-2026/databases
 function tick(){let now=performance.now();if(sharing&&last&&!document.hidden)seconds+=Math.min((now-last)/1000,30);last=now}setInterval(tick,1000);
 async function save(){if(!sharing)return;if(writing){rerun=true;return}writing=true;tick();const runs=prior+records.length;try{let r=await fetch(db+'/'+folder+'/'+collection+'/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{seconds:{integerValue:Math.floor(seconds)},runs:{integerValue:runs}}}),keepalive:true});if(!r.ok)throw Error(r.status);$('cloud').textContent='Buluta kaydedildi · '+Math.floor(seconds)+' saniye · '+runs+' deneme.';sessionStorage.setItem('aw07-id',id);sessionStorage.setItem('aw07-sec',String(seconds));sessionStorage.setItem('aw07-runs',String(runs))}catch(e){$('cloud').textContent='Buluta gönderilemedi. Yerel deney defterini indirebilirsin.'}finally{writing=false;if(rerun){rerun=false;save()}}}
 $('share').onclick=()=>{if(sharing){save();sharing=false;$('share').textContent='Kayda devam et';return}seconds=Math.max(seconds,+(sessionStorage.getItem('aw07-sec')||0));last=performance.now();sharing=true;$('share').textContent='İstatistik kaydını durdur';save()};setInterval(save,20000);$('run').addEventListener('click',save);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)save()});window.addEventListener('pagehide',save);
-$('summary').onclick=async()=>{try{const r=await fetch(db+'/'+folder+':runAggregationQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{structuredQuery:{from:[{collectionId:collection}]},aggregations:[{alias:'sessions',count:{}},{alias:'duration',sum:{field:{fieldPath:'seconds'}}},{alias:'runs',sum:{field:{fieldPath:'runs'}}}]}})});if(!r.ok)throw Error(r.status);let j=await r.json();let f=j.find(v=>v.result?.aggregateFields)?.result.aggregateFields;if(!f)throw Error('data');const value=k=>Number(f[k]?.integerValue??f[k]?.doubleValue??0);$('totals').textContent=value('sessions')+' katılımlı oturum · '+value('runs')+' deneme · ortalama etkin süre '+(value('sessions')?Math.round(value('duration')/value('sessions')):0)+' saniye.'}catch{$('totals').textContent='Bulut toplamı şu anda okunamadı.'}};
+
+async function cloudMetric(metric){
+ const url=db+'/'+folder+':runAggregationQuery';
+ const q={structuredAggregationQuery:{structuredQuery:{from:[{collectionId:collection}]},aggregations:[{alias:'metric',...metric}]}};
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)});
+ if(!response.ok)throw new Error('HTTP '+response.status);
+ const rows=await response.json();const field=rows.find(r=>r.result?.aggregateFields)?.result.aggregateFields.metric;
+ if(!field)throw new Error('Sonuç bulunamadı');return Number(field.integerValue??field.doubleValue??0);
+}
+$('summary').onclick=async()=>{try{
+ $('totals').textContent='Firebase toplamları okunuyor…';
+ const [sessions,secs,runs]=await Promise.all([cloudMetric({count:{}}),cloudMetric({sum:{field:{fieldPath:'seconds'}}}),cloudMetric({sum:{field:{fieldPath:'runs'}}})]);
+ $('totals').textContent=sessions+' katılımlı oturum · '+runs+' deneme · ortalama etkin süre '+(sessions?Math.round(secs/sessions):0)+' saniye.';
+ }catch{$('totals').textContent='Bulut toplamı şu anda okunamadı.'}};

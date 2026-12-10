@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.201
+Rüzgâr tüneli atölyesinde önce bir deney seçin.
+
+00:00:03.201 --> 00:00:07.083
+Parçaları, hava girişinden başlayarak tünele yerleştirin.
+
+00:00:07.083 --> 00:00:12.872
+Telefonda parçayı sürükleyebilir ya da önce parçaya, sonra yuvasına dokunabilirsiniz.
+
+00:00:12.872 --> 00:00:18.136
+Türbin deneyinde hız değiştiğinde sonucun nasıl değişeceğini önce tahmin edin.
+
+00:00:18.136 --> 00:00:19.756
+Hızı iki katına çıkarın.
+
+00:00:19.756 --> 00:00:24.953
+Aynı rotor ve aynı güç katsayısıyla modeldeki mekanik güç sekiz katına çıkar.
+
+00:00:24.953 --> 00:00:27.450
+Bu sayı bir elektrik ölçümü değildir.
+
+00:00:27.450 --> 00:00:31.817
+Şimdi deney grafikleri sayfasında arşiv oturumunu açıyoruz.
+
+00:00:31.817 --> 00:00:33.815
+Ekranda on sekiz kayıt var.
+
+00:00:33.815 --> 00:00:37.071
+Hız eğrisi elektronik simülasyondan geliyor.
+
+00:00:37.071 --> 00:00:41.825
+Kanatları karşılaştırmak için yayımlanan sonuç dosyasını açıyoruz.
+
+00:00:41.825 --> 00:00:47.228
+Viskoz çözümü, yüz altmış paneli ve on iki bin Reynolds sayısını seçiyoruz.
+
+00:00:47.228 --> 00:00:51.046
+Böylece üç kesiti aynı koşulda karşılaştırabiliyoruz.
+
+00:00:51.046 --> 00:00:53.638
+Tabloda beş derecelik satırlara bakalım.
+
+00:00:53.638 --> 00:00:57.785
+Kaldırma katsayısı en yüksek kesit, kamburlu olan üçüncü numune.
+
+00:00:57.785 --> 00:01:02.840
+Grafik dışında filtresi ise düz levhanın sıfır derecedeki koşusunu gösteriyor.
+
+00:01:02.840 --> 00:01:06.274
+Çözüm yakınsamadığı için bu noktaya sıfır yazmıyoruz.

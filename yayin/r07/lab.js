@@ -26,3 +26,7 @@ $('run').onclick=()=>{let c,r;if(mode==='turbine'){const v=+$('speed').value;c=v
 $('export').onclick=()=>{const a=document.createElement('a');const quote=s=>'"'+s.replaceAll('"','""')+'"';a.href=URL.createObjectURL(new Blob(['\uFEFF'+[['Deney','Koşul','Sonuç'],...records].map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='AEORO_deney_defteri.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('reset').onclick=()=>install(mode);for(const [k,v] of Object.entries(modes)){const b=btn(v.label,()=>install(k));b.dataset.key=k;$('modes').append(b)}install('turbine');
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('preview').play().catch(()=>{});
+// Native mouse dragging complements pointer dragging on touch and pen screens.
+function nativeParts(){for(const b of $('parts').children){b.draggable=true;const touch=b.onpointerdown;b.onpointerdown=e=>{if(e.pointerType!=='mouse')touch(e)};b.ondragstart=e=>{select(+b.dataset.i);e.dataTransfer.setData('text/plain',b.dataset.i);e.dataTransfer.effectAllowed='move'};}
+for(const b of $('slots').children){b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();if(chosen!==null)place(+b.dataset.i)}}}
+nativeParts();new MutationObserver(nativeParts).observe($('parts'),{childList:true});

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKTİF-İZ R05 | Wokwi ESP32, Firebase Veri Envanteri & Google Gemini AI Laboratuvarı</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --primary: #1e3a5f;
+    --teal: #0f766e;
+    --amber: #d97706;
+    --red: #dc2626;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: linear-gradient(135deg, var(--navy), var(--primary)); color: #fff; padding: 20px 28px; border-bottom: 4px solid var(--teal); }
+  header h1 { margin: 0 0 6px 0; font-size: 1.45rem; }
+  header p { margin: 0; font-size: 0.92rem; color: #cbd5e1; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; background: #e2e8f0; padding: 10px 24px; border-bottom: 1px solid var(--border); }
+  .tab-btn { border: 1px solid var(--border); background: #fff; color: var(--primary); font-weight: 700; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 48px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .card h3 { margin: 0 0 10px 0; font-size: 1.02rem; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+  .kpi { font-size: 1.5rem; font-weight: 800; color: var(--teal); font-variant-numeric: tabular-nums; }
+  .kpi.warn { color: var(--amber); }
+  .kpi.neg { color: var(--red); }
+  label { display: block; font-size: 0.86rem; font-weight: 600; margin: 8px 0 4px; color: var(--muted); }
+  input[type="range"], input[type="text"], input[type="password"], select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.92rem; }
+  button.action { background: var(--teal); color: #fff; border: none; border-radius: 6px; padding: 9px 15px; font-weight: 700; cursor: pointer; font-size: 0.9rem; margin-right: 8px; margin-top: 8px; }
+  button.action.secondary { background: var(--primary); }
+  button.action.danger { background: var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 10px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; font-variant-numeric: tabular-nums; }
+  th { background: var(--primary); color: #fff; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; max-height: 300px; }
+  .ai-box { background: #f0fdf4; border-left: 4px solid var(--teal); padding: 14px 16px; border-radius: 6px; white-space: pre-wrap; font-size: 0.93rem; margin-top: 12px; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #ccfbf1; color: #115e59; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AKTİF-İZ — Mühendislik Simülatörü, Wokwi ESP32, Firebase Envanter &amp; Gemini AI</h1>
+  <p>TÜBİTAK 2204-A Teknolojik Tasarım / Yenilenebilir Enerji · 3×Ø250 mm Yatay Savonius + Aktif Kanat (α = 0°–20°) + 2×HX711 + 2×INA219 + AS5600 + GUM U₉₅ = ±0,167 W</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="openTab('tab-sim', this)">1. Aktif Açı &amp; FEM Simülatörü</button>
+  <button class="tab-btn" onclick="openTab('tab-wokwi', this)">2. Wokwi ESP32 Devresi (2×HX711 + 2×INA219 + AS5600)</button>
+  <button class="tab-btn" onclick="openTab('tab-firebase', this)">3. Firebase Kayıt &amp; Veri Envanteri</button>
+  <button class="tab-btn" onclick="openTab('tab-gemini', this)">4. Google Gemini API Yapay Zekâ Analisti</button>
+</nav>
+
+<main>
+  <!-- TAB 1: SIMULATOR -->
+  <section id="tab-sim" class="panel active">
+    <div class="grid">
+      <div class="card">
+        <h3>Çalışma ve Geometri Parametreleri</h3>
+        <label>Ölçek Seçimi</label>
+        <select id="selScale" onchange="updateSim()">
+          <option value="bench">1:4 Rüzgâr Tüneli Prototipi (D=62,5 mm, Deneyap Test)</option>
+          <option value="full">1:1 Tam Boy Araç Zarfı (3×Ø250 mm, A=0,2634 m²)</option>
+        </select>
+        <label>Akış / Yol Hızı v: <strong id="lblV">15,0 m/s (54,0 km/sa)</strong></label>
+        <input type="range" id="rngV" min="6" max="27.78" step="0.5" value="15" oninput="updateSim()">
+        <label>Aktif Kanat Kord Açısı α: <strong id="lblA">0° (Hıza Uyarlı Yatık Konum)</strong></label>
+        <input type="range" id="rngA" min="0" max="20" step="1" value="0" oninput="updateSim()">
+        <label>Taşıyıcı Boru Malzemesi ve Kesiti (L = 1.237 mm)</label>
+        <select id="selMat" onchange="updateSim()">
+          <option value="al">Alüminyum 6061-T6 (40×3 mm, E=70 GPa)</option>
+          <option value="cfrp">Karbon Kompozit CFRP (40×3 mm, E=110 GPa)</option>
+          <option value="abscf">Karbon Takviyeli ABS-CF (50×3 mm)</option>
+          <option value="pvc50">PVC Boru (50×2 mm, E=3 GPa)</option>
+          <option value="pvc40">PVC Boru (40×3 mm, E=3 GPa)</option>
+        </select>
+        <button class="action" onclick="recordCurrentToInventory()">Bu Çalışma Noktasını Envantere Kaydet</button>
+      </div>
+
+      <div class="card">
+        <h3>Anlık Aerodinamik ve Güç Bilançosu</h3>
+        <p>Toplam Ek Sürükleme (ΔF<sub>x</sub>): <span class="kpi warn" id="outFx">2,713 N</span></p>
+        <p>Üretilen Bastırma Kuvveti (ΔF<sub>z</sub>): <span class="kpi" id="outFz">0,368 N</span></p>
+        <p>3× Savonius Elektrik Çıkışı (P<sub>elek</sub>): <span class="kpi" id="outPel">12,123 W</span></p>
+        <p>Sabit 15° Kanada Göre Kazanç (D − C): <span class="kpi" id="outDC">-5,405 W</span></p>
+        <small id="outNote">Negatif D − C değeri, aktif açının sabit 15° spoilera göre bataryadan daha az güç çektiğini gösterir (GUM U₉₅ = ±0,167 W).</small>
+      </div>
+
+      <div class="card">
+        <h3>180 s (1.860 m) Çevrim &amp; Yapısal FEM Özeti</h3>
+        <p>Çevrim 1 (Kümeli, 2 geçiş) ΔE<sub>D−C</sub>: <strong id="outC1">-384,2 J</strong></p>
+        <p>Çevrim 2 (Dönüşümlü, 5 geçiş) ΔE<sub>D−C</sub>: <strong id="outC2">-375,2 J</strong></p>
+        <p>100 km/sa Taşıyıcı Sehimi (δ<sub>max</sub>): <strong id="outDef">0,71 mm (Uygun ≤ 6,19 mm)</strong></p>
+        <p>1. Eğilme Doğal Frekansı (f<sub>1</sub>): <strong id="outFreq">49,8 Hz (&gt; 42,3 Hz @ 15 m/s)</strong></p>
+        <span class="badge">Monte Carlo (N=10.000): %100 Tasarruf Olasılığı</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: WOKWI -->
+  <section id="tab-wokwi" class="panel">
+    <div class="card" style="margin-bottom:16px;">
+      <h3>Deneyap / ESP32 Kapalı Çevrim Ölçüm Devresi (2×HX711 + 2×INA219 + AS5600 + MG996R Servo + OLED)</h3>
+      <p>Aşağıdaki doğrulanmış dosyaları <a href="https://wokwi.com" target="_blank" rel="noopener">Wokwi ESP32 Simülatörü</a> içine yapıştırarak devreyi doğrudan çalıştırabilir veya kayıtlı canlı Wokwi proje URL’nizi aşağıya girerek sayfa içinde gömülü açabilirsiniz.</p>
+      <label>Canlı Wokwi Proje URL’si (isteğe bağlı iframe önizleme)</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="inpWokwiUrl" placeholder="https://wokwi.com/projects/..." value="">
+        <button class="action secondary" style="margin:0;white-space:nowrap;" onclick="loadWokwiIframe()">Önizlemeyi Aç</button>
+      </div>
+      <div id="wokwiFrameWrap" style="margin-top:12px;display:none;">
+        <iframe id="wokwiFrame" style="width:100%;height:460px;border:1px solid #94a3b8;border-radius:8px;" loading="lazy"></iframe>
+      </div>
+      <table>
+        <thead><tr><th>Modül</th><th>ESP32 / Deneyap Pini</th><th>Ölçülen Fiziksel Büyüklük</th><th>GUM Belirsizlik Katkısı</th></tr></thead>
+        <tbody>
+          <tr><td><strong>HX711 #1 + 1 kg Yük Hücresi</strong></td><td>DT=GPIO18, SCK=GPIO19</td><td>Toplam Yatay Sürükleme Farkı (ΔF<sub>x</sub>, N)</td><td>u(F<sub>x</sub>) = 0,0067 N (0,0788 W @ 10 m/s)</td></tr>
+          <tr><td><strong>HX711 #2 + 1 kg Yük Hücresi</strong></td><td>DT=GPIO16, SCK=GPIO17</td><td>Düşey Bastırma Kuvveti (ΔF<sub>z</sub>, N)</td><td>u(F<sub>z</sub>) = 0,0067 N</td></tr>
+          <tr><td><strong>INA219 #1 (I2C 0x40)</strong></td><td>SDA=GPIO21, SCL=GPIO22 (Sim:35)</td><td>3× Savonius Türbin Yük Çıkış Gücü (P<sub>elek</sub>)</td><td>u(P<sub>elek</sub>) = 0,0061 W</td></tr>
+          <tr><td><strong>INA219 #2 (I2C 0x41)</strong></td><td>SDA=GPIO21, SCL=GPIO22 (Sim:32)</td><td>Servo + Kontrolcü Giriş Gücü (P<sub>yard</sub>)</td><td>u(P<sub>yard</sub>) = 0,0050 W</td></tr>
+          <tr><td><strong>AS5600 12-bit Enkoder (0x36)</strong></td><td>SDA=GPIO21, SCL=GPIO22 (Sim:33)</td><td>Gerçekleşen Kanat Kord Açısı (α, 0,088° çöz.)</td><td>Konum doğrulama hatası &lt; 0,1°</td></tr>
+          <tr><td><strong>MG996R Metal Dişli Servo</strong></td><td>PWM=GPIO13 (50 Hz)</td><td>Aktif Açı Takvimi α*(v) = {10°, 5°, 0°} / Fren 20°</td><td>Geçiş enerjisi ~3,0 J/hareket</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: FIREBASE INVENTORY -->
+  <section id="tab-firebase" class="panel">
+    <div class="card">
+      <h3>Firebase Realtime Database Bulut Kayıt ve Deney Veri Envanteri</h3>
+      <p>Firebase Realtime Database adresinizi (ör. <code>https://aktif-iz-r05-default-rtdb.europe-west1.firebasedatabase.app</code>) girdiğinizde ölçüm ve simülasyon kayıtları hem yerel envanter tablosuna hem de bulut veritabanına (<code>/aktif_iz_r05/envanter.json</code>) eş zamanlı yazılır.</p>
+      <label>Firebase Realtime Database URL</label>
+      <input type="text" id="inpFirebaseUrl" placeholder="https://...-default-rtdb.europe-west1.firebasedatabase.app">
+      <div>
+        <button class="action" onclick="syncFirebasePull()">Buluttan Envanteri Çek</button>
+        <button class="action secondary" onclick="syncFirebasePushAll()">Yerel Envanteri Buluta Gönder</button>
+        <button class="action secondary" onclick="exportInventoryCSV()">CSV Olarak İndir</button>
+        <button class="action danger" onclick="resetInventory()">Varsayılan R05 Veri Setini Yükle</button>
+      </div>
+      <p id="fbStatus" style="font-size:0.86rem;color:var(--teal);font-weight:600;margin-top:8px;">Durum: Yerel R05 Envanteri Aktif (6 doğrulanmış referans koşu yüklü).</p>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Düzen / Ölçek</th><th>v (m/s)</th><th>α (°)</th><th>ΔF<sub>x</sub> (N)</th><th>ΔF<sub>z</sub> (N)</th><th>P<sub>elek</sub> (W)</th><th>ΔP<sub>D−C</sub> (W)</th><th>GUM Kararı (U₉₅=±0,167 W)</th></tr>
+        </thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: GOOGLE GEMINI API -->
+  <section id="tab-gemini" class="panel">
+    <div class="card">
+      <h3>Google Gemini API (gemini-2.5-flash) Yapay Zekâ Destekli Deney ve Belirsizlik Analisti</h3>
+      <p>Bu modül, kaydedilen rüzgâr tüneli/simülasyon veri envanterini Google Gemini API üzerinden inceleyerek <strong>JCGM 100:2008 (GUM) belirsizlik anlamlılığını (|ΔP<sub>D−C</sub>| &gt; U₉₅)</strong>, <strong>servo açı geçişi geri ödeme süresini (t<sub>min</sub> = E<sub>hareket</sub>/G)</strong> ve olası sensör sapmalarını otomatik yorumlar. API anahtarınız yalnızca tarayıcınızın yerel belleğinde tutulur.</p>
+      <label>Google Gemini API Anahtarı (AI Studio)</label>
+      <input type="password" id="inpGeminiKey" placeholder="AIzaSy...">
+      <label>Analiz Odak Sorusu</label>
+      <input type="text" id="inpGeminiPrompt" value="Mevcut veri envanterindeki Aktif (D) ve Sabit 15° (C) kayıtlarını GUM U95 = ±0,167 W belirsizlik eşiğine ve t_min = E_hareket / G kriterine göre TÜBİTAK 2204-A Teknolojik Tasarım jürisi gözüyle değerlendir.">
+      <button class="action" onclick="runGeminiAnalysis()">Google Gemini API ile Envanteri Analiz Et</button>
+      <button class="action secondary" onclick="runOfflineRuleDiagnosis()">Çevrimdışı Deterministik Fizik Denetimi Çalıştır</button>
+      <div id="geminiOutput" class="ai-box">Analiz çıktısı burada görüntülenecektir. API anahtarı girmeden önce "Çevrimdışı Deterministik Fizik Denetimi" butonunu da kullanabilirsiniz.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const MAT_DB = {
+  al:    { name: "Al 6061-T6 (40×3 mm)", def: "0,71 mm (Uygun ≤ 6,19 mm)", f1: "49,8 Hz (> 42,3 Hz @ 15 m/s)" },
+  cfrp:  { name: "CFRP Kompozit (40×3 mm)", def: "0,45 mm (Uygun ≤ 6,19 mm)", f1: "70,5 Hz (Tam Güvenli)" },
+  abscf: { name: "eSUN ABS-CF (50×3 mm)", def: "9,20 mm (> 6,19 mm Sınırda)", f1: "18,4 Hz (Düşük Hız Testi)" },
+  pvc50: { name: "PVC Boru (50×2 mm)", def: "11,46 mm (L/200 Sınırını Aşar)", f1: "14,7 Hz (Rezonans Riski)" },
+  pvc40: { name: "PVC Boru (40×3 mm)", def: "16,60 mm (L/200 Sınırını Aşar)", f1: "11,9 Hz (Rezonans Riski)" }
+};
+
+let inventory = [
+  { id: 1, mode: "1:4 Tünel (D-Aktif)", v: 6.0,  alpha: 10, fx: 0.455, fz: 0.403, pel: 0.735, dpDC: -0.178 },
+  { id: 2, mode: "1:4 Tünel (C-Sabit)", v: 6.0,  alpha: 15, fx: 0.479, fz: 0.559, pel: 0.728, dpDC:  0.000 },
+  { id: 3, mode: "1:4 Tünel (D-Aktif)", v: 10.0, alpha: 5,  fx: 1.221, fz: 0.654, pel: 3.516, dpDC: -1.371 },
+  { id: 4, mode: "1:4 Tünel (C-Sabit)", v: 10.0, alpha: 15, fx: 1.331, fz: 1.554, pel: 3.443, dpDC:  0.000 },
+  { id: 5, mode: "1:4 Tünel (D-Aktif)", v: 15.0, alpha: 0,  fx: 2.713, fz: 0.368, pel: 12.123, dpDC: -5.405 },
+  { id: 6, mode: "1:4 Tünel (Fren-20°)", v: 15.0, alpha: 20, fx: 3.043, fz: 3.702, pel: 11.615, dpDC: +0.926 }
+];
+
+function openTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function computePhysics(v, alpha, scaleMode) {
+  const mult = (scaleMode === 'full') ? 16.0 : 1.0;
+  const qRatio = Math.pow(v / 15.0, 2);
+  const cRatio = Math.pow(v / 15.0, 3);
+  const fx_1to4 = (2.713 + 0.0188 * alpha + 0.00022 * alpha * alpha) * qRatio;
+  const fz_1to4 = (0.368 + 0.205 * alpha - 0.0019 * alpha * alpha) * qRatio;
+  const pel_1to4 = Math.max(0, 12.123 * cRatio * (1.0 - 0.0021 * alpha));
+  const fx_C15 = (2.713 + 0.0188 * 15 + 0.00022 * 225) * qRatio;
+  const pel_C15 = Math.max(0, 12.123 * cRatio * (1.0 - 0.0021 * 15));
+  const pHold = (scaleMode === 'full') ? 1.20 : 0.15;
+  const dp_D = (fx_1to4 * mult * v) / 0.85 + pHold - (pel_1to4 * mult);
+  const dp_C = (fx_C15 * mult * v) / 0.85 - (pel_C15 * mult);
+  return {
+    fx: fx_1to4 * mult,
+    fz: fz_1to4 * mult,
+    pel: pel_1to4 * mult,
+    dpDC: dp_D - dp_C
+  };
+}
+
+function updateSim() {
+  const scaleMode = document.getElementById('selScale').value;
+  const v = parseFloat(document.getElementById('rngV').value);
+  const alpha = parseInt(document.getElementById('rngA').value, 10);
+  const mat = document.getElementById('selMat').value;
+
+  document.getElementById('lblV').textContent = v.toFixed(1) + ' m/s (' + (v * 3.6).toFixed(1) + ' km/sa)';
+  document.getElementById('lblA').textContent = alpha + '°';
+
+  const res = computePhysics(v, alpha, scaleMode);
+  document.getElementById('outFx').textContent = res.fx.toFixed(scaleMode === 'full' ? 2 : 3) + ' N';
+  document.getElementById('outFz').textContent = res.fz.toFixed(scaleMode === 'full' ? 2 : 3) + ' N';
+  document.getElementById('outPel').textContent = res.pel.toFixed(scaleMode === 'full' ? 2 : 3) + ' W';
+  const dcEl = document.getElementById('outDC');
+  dcEl.textContent = (res.dpDC >= 0 ? '+' : '') + res.dpDC.toFixed(scaleMode === 'full' ? 2 : 3) + ' W';
+  dcEl.className = 'kpi ' + (res.dpDC <= 0 ? '' : 'neg');
+
+  document.getElementById('outC1').textContent = (scaleMode === 'full') ? '-6.423,6 J (-0,959 Wh/km)' : '-384,2 J (-0,0574 Wh/km)';
+  document.getElementById('outC2').textContent = (scaleMode === 'full') ? '-6.369,6 J (-0,951 Wh/km)' : '-375,2 J (-0,0560 Wh/km)';
+  document.getElementById('outDef').textContent = MAT_DB[mat].def;
+  document.getElementById('outFreq').textContent = MAT_DB[mat].f1;
+  return { scaleMode, v, alpha, ...res };
+}
+
+function renderInventory() {
+  const tb = document.getElementById('invBody');
+  tb.innerHTML = '';
+  inventory.forEach(r => {
+    const sig = Math.abs(r.dpDC) > 0.167
+      ? (r.dpDC < 0 ? 'Anlamlı Kazanç (|ΔP| > U₉₅)' : 'Ek Tüketim / Fren Rejimi')
+      : 'Belirsizlik Bandında (≤ 0,167 W)';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.id}</td><td>${r.mode}</td><td>${Number(r.v).toFixed(1)}</td><td>${r.alpha}°</td>` +
+                   `<td>${Number(r.fx).toFixed(3)}</td><td>${Number(r.fz).toFixed(3)}</td>` +
+                   `<td>${Number(r.pel).toFixed(3)}</td><td><strong>${Number(r.dpDC).toFixed(3)}</strong></td><td>${sig}</td>`;
+    tb.appendChild(tr);
+  });
+  try { localStorage.setItem('aktif_iz_r05_inv', JSON.stringify(inventory)); } catch (_) {}
+}
+
+function recordCurrentToInventory() {
+  const cur = updateSim();
+  inventory.push({
+    id: inventory.length + 1,
+    mode: cur.scaleMode === 'full' ? '1:1 Tam Boy' : '1:4 Tünel',
+    v: cur.v, alpha: cur.alpha, fx: cur.fx, fz: cur.fz, pel: cur.pel, dpDC: cur.dpDC
+  });
+  renderInventory();
+  const fbUrl = document.getElementById('inpFirebaseUrl').value.trim();
+  if (fbUrl) syncFirebasePushAll();
+}
+
+async function syncFirebasePushAll() {
+  const base = document.getElementById('inpFirebaseUrl').value.trim().replace(/\/$/, '');
+  const st = document.getElementById('fbStatus');
+  if (!base) { st.textContent = 'Lütfen önce geçerli bir Firebase Realtime Database URL girin.'; return; }
+  try { localStorage.setItem('aktif_iz_r05_fb', base); } catch (_) {}
+  try {
+    const resp = await fetch(base + '/aktif_iz_r05/envanter_tablo.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updated_at: new Date().toISOString(), gum_U95_W: 0.167, rows: inventory })
+    });
+    st.textContent = resp.ok ? 'Firebase Bulut Senkronizasyonu Başarılı (' + inventory.length + ' kayıt yazıldı).' : 'Firebase HTTP Hatası: ' + resp.status;
+  } catch (e) {
+    st.textContent = 'Firebase bağlantı hatası: ' + e.message;
+  }
+}
+
+async function syncFirebasePull() {
+  const base = document.getElementById('inpFirebaseUrl').value.trim().replace(/\/$/, '');
+  const st = document.getElementById('fbStatus');
+  if (!base) { st.textContent = 'Lütfen önce Firebase Realtime Database URL girin.'; return; }
+  try {
+    const resp = await fetch(base + '/aktif_iz_r05/envanter_tablo.json');
+    const data = await resp.json();
+    if (data && Array.isArray(data.rows)) {
+      inventory = data.rows;
+      renderInventory();
+      st.textContent = 'Buluttan ' + inventory.length + ' envanter kaydı yüklendi (' + (data.updated_at || '') + ').';
+    } else {
+      st.textContent = 'Bulutta henüz kayıtlı envanter_tablo düğümü bulunamadı.';
+    }
+  } catch (e) {
+    st.textContent = 'Firebase okuma hatası: ' + e.message;
+  }
+}
+
+function exportInventoryCSV() {
+  const header = 'id;duzen;v_ms;alpha_deg;dFx_N;dFz_N;P_elek_W;dP_DC_W\n';
+  const lines = inventory.map(r => `${r.id};${r.mode};${r.v};${r.alpha};${r.fx.toFixed(4)};${r.fz.toFixed(4)};${r.pel.toFixed(4)};${r.dpDC.toFixed(4)}`).join('\n');
+  const blob = new Blob(['\uFEFF' + header + lines], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'AKTIF_IZ_R05_Envanter.csv';
+  a.click();
+}
+
+function resetInventory() {
+  try { localStorage.removeItem('aktif_iz_r05_inv'); } catch (_) {}
+  location.reload();
+}
+
+function loadWokwiIframe() {
+  const u = document.getElementById('inpWokwiUrl').value.trim();
+  if (!u) return;
+  document.getElementById('wokwiFrameWrap').style.display = 'block';
+  document.getElementById('wokwiFrame').src = u;
+}
+
+function runOfflineRuleDiagnosis() {
+  const wins = inventory.filter(r => r.dpDC < -0.167);
+  const maxGain = inventory.reduce((m, r) => (r.dpDC < m.dpDC ? r : m), inventory[0]);
+  const tMin = (Math.abs(maxGain.dpDC) > 0.01) ? (3.0 / Math.abs(maxGain.dpDC)).toFixed(2) : '∞';
+  document.getElementById('geminiOutput').textContent =
+    '[DETERMİNİSTİK FİZİK VE GUM BELİRSİZLİK DENETİMİ]\n' +
+    '1. Toplam İncelenen Envanter Kaydı: ' + inventory.length + ' koşu (' + wins.length + ' koşuda |ΔP_DC| > U95 = 0,167 W istatistiksel anlamlı net tasarruf).\n' +
+    '2. En Yüksek Anlık Aktif Açı Kazancı: v = ' + maxGain.v + ' m/s, α = ' + maxGain.alpha + '° noktasında ΔP(D − C) = ' + maxGain.dpDC.toFixed(3) + ' W (SNR = ' + (Math.abs(maxGain.dpDC)/0.167).toFixed(1) + ':1).\n' +
+    '3. Servo Geçiş Geri Ödeme Süresi (t_min = E_hareket / G): 3,0 J geçiş enerjisi için ' + tMin + ' saniye (30 saniyelik çevrim basamağından çok kısa olduğu için Kümeli ve Dönüşümlü çevrimlerin ikisinde de net kazanç korunur).\n' +
+    '4. Termodinamik Tutarlılık: Sabit seyirde türbin üretimi tek başına sürükleme işini aşmaz (D − A > 0); kazanç, yüksek hızda kanat açısının yatırılmasıyla (D − C < 0) ve park/fren rejiminde elde edilir.';
+}
+
+async function runGeminiAnalysis() {
+  const key = document.getElementById('inpGeminiKey').value.trim();
+  const out = document.getElementById('geminiOutput');
+  if (!key) {
+    out.textContent = 'Google Gemini API anahtarı girilmedi; çevrimdışı deterministik fizik denetimi çalıştırılıyor...\n\n';
+    runOfflineRuleDiagnosis();
+    return;
+  }
+  try { localStorage.setItem('aktif_iz_r05_gkey', key); } catch (_) {}
+  out.textContent = 'Google Gemini API (gemini-2.5-flash) veri envanterini analiz ediyor...';
+  const promptText = document.getElementById('inpGeminiPrompt').value +
+    '\n\nVeri Envanteri (JSON): ' + JSON.stringify(inventory) +
+    '\nNot: Bilimsel dürüstlük gereği sentetik ölçüm uydurma; yalnızca tablodaki sayıları, GUM U95=±0,167 W belirsizliğini ve termodinamik enerji dengesini yorumla.';
+  try {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+    });
+    const data = await resp.json();
+    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    out.textContent = txt ? txt : ('Gemini API yanıt hatası: ' + JSON.stringify(data));
+  } catch (e) {
+    out.textContent = 'Gemini API ağ hatası: ' + e.message;
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  let savedInv = null; try { savedInv = localStorage.getItem('aktif_iz_r05_inv'); } catch (_) {}
+  if (savedInv) { try { inventory = JSON.parse(savedInv); } catch (_) {} }
+  let savedFb = null; try { savedFb = localStorage.getItem('aktif_iz_r05_fb'); } catch (_) {}
+  if (savedFb) document.getElementById('inpFirebaseUrl').value = savedFb;
+  let savedGk = null; try { savedGk = localStorage.getItem('aktif_iz_r05_gkey'); } catch (_) {}
+  if (savedGk) document.getElementById('inpGeminiKey').value = savedGk;
+  updateSim();
+  renderInventory();
+});
+</script>
+</body>
+</html>

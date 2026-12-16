@@ -1,0 +1,590 @@
+{
+  "version": 1,
+  "author": "AEORO-SPOILER AEORO_SPOILER - TUBITAK 2204-A",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 40,
+      "left": 270,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled1",
+      "top": -95,
+      "left": 255,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx_drag",
+      "top": 20,
+      "left": -40,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx_down",
+      "top": 175,
+      "left": -40,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo_wing",
+      "top": -75,
+      "left": 510,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_wind",
+      "top": 95,
+      "left": 500,
+      "attrs": {
+        "value": "2200"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_ina1",
+      "top": 95,
+      "left": 615,
+      "attrs": {
+        "value": "0"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_ina2",
+      "top": 235,
+      "left": 500,
+      "attrs": {
+        "value": "200"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_as5600",
+      "top": 235,
+      "left": 615,
+      "attrs": {
+        "value": "1000"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_g",
+      "top": 285,
+      "left": 235,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_y",
+      "top": 285,
+      "left": 285,
+      "attrs": {
+        "color": "yellow"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_r",
+      "top": 285,
+      "left": 335,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_g",
+      "top": 245,
+      "left": 235,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_y",
+      "top": 245,
+      "left": 285,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_r",
+      "top": 245,
+      "left": 335,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_mode",
+      "top": 310,
+      "left": 75,
+      "attrs": {
+        "color": "blue"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_rst",
+      "top": 310,
+      "left": 155,
+      "attrs": {
+        "color": "black"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_title",
+      "top": -145,
+      "left": 150,
+      "attrs": {
+        "text": "AEORO-SPOILER AEORO_SPOILER | Deneyap/ESP32 Kapali Cevrim Olcum Duzengi (2xHX711 + 2xINA219 + AS5600 + Servo)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_oled",
+      "top": -118,
+      "left": 245,
+      "attrs": {
+        "text": "SSD1306 OLED Telemetri (I2C 0x3C)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_hx1",
+      "top": -5,
+      "left": -55,
+      "attrs": {
+        "text": "HX711 #1: Surukleme dFx (GPIO18/19)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_hx2",
+      "top": 150,
+      "left": -55,
+      "attrs": {
+        "text": "HX711 #2: Bastirma dFz (GPIO16/17)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_srv",
+      "top": -100,
+      "left": 495,
+      "attrs": {
+        "text": "PWM Aktif Kanat Servo (GPIO13)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_p1",
+      "top": 72,
+      "left": 485,
+      "attrs": {
+        "text": "Akis Hizi v (GPIO34)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_p2",
+      "top": 72,
+      "left": 600,
+      "attrs": {
+        "text": "INA219 #1 Turbin (0x40/35)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_p3",
+      "top": 212,
+      "left": 485,
+      "attrs": {
+        "text": "INA219 #2 Servo (0x41/32)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_p4",
+      "top": 212,
+      "left": 600,
+      "attrs": {
+        "text": "AS5600 Aci (0x36/33)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_btns",
+      "top": 375,
+      "left": 60,
+      "attrs": {
+        "text": "Mavi: Mod (Aktif/Sabit/Fren) | Siyah: Sifirla"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_leds",
+      "top": 345,
+      "left": 220,
+      "attrs": {
+        "text": "Yesil:Kazanc | Sari:Gecis | Kirmizi:Fren"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "oled1:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "oled1:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "oled1:SDA",
+      "esp:21",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "oled1:SCL",
+      "esp:22",
+      "purple",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "hx_drag:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_drag:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_drag:DT",
+      "esp:18",
+      "green",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_drag:SCK",
+      "esp:19",
+      "orange",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_down:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_down:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_down:DT",
+      "esp:16",
+      "cyan",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "hx_down:SCK",
+      "esp:17",
+      "gold",
+      [
+        "h0"
+      ]
+    ],
+    [
+      "servo_wing:V+",
+      "esp:5V",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "servo_wing:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "servo_wing:PWM",
+      "esp:13",
+      "orange",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_wind:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_wind:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_wind:SIG",
+      "esp:34",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_ina1:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_ina1:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_ina1:SIG",
+      "esp:35",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_ina2:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_ina2:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_ina2:SIG",
+      "esp:32",
+      "gold",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_as5600:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_as5600:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "pot_as5600:SIG",
+      "esp:33",
+      "purple",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:25",
+      "r_g:1",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_g:2",
+      "led_g:A",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "led_g:C",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:26",
+      "r_y:1",
+      "gold",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_y:2",
+      "led_y:A",
+      "gold",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "led_y:C",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:27",
+      "r_r:1",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_r:2",
+      "led_r:A",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "led_r:C",
+      "esp:GND.2",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn_mode:1.l",
+      "esp:4",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn_mode:2.r",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn_rst:1.l",
+      "esp:15",
+      "gray",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "btn_rst:2.r",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}
